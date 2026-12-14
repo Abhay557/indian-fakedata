@@ -9,6 +9,15 @@ import os
 import json
 import copy
 
+# Process-wide cache for the built-in database. Pehle har generate() call
+# default_data.json + names_data.json disk se reload karta tha, isliye
+# generate_user sirf ~140 profiles/sec de sakta tha. Ab pehli call pe load
+# hota hai, baaki calls cached dict share karte hain (read-only samjho —
+# generator database ko mutate nahi karta, custom-data merge hamesha
+# deepcopy se hota hai).
+_DEFAULT_CACHE = {"db": None, "names": None}
+
+
 class DatabaseLoader:
     """
     Loads and compiles the demographic database.
@@ -16,13 +25,10 @@ class DatabaseLoader:
     def __init__(self):
         self.db_dir = os.path.dirname(os.path.abspath(__file__))
 
-    def load_database(self, data_dir=None):
-        """
-        Load the complete compiled database.
-        If a custom data directory is provided, attempts to load and merge
-        custom JSON files with the built-in defaults.
-        """
-        # Load default database
+    def _load_builtin(self):
+        """Load (once) and cache the built-in database."""
+        if _DEFAULT_CACHE["db"] is not None:
+            return _DEFAULT_CACHE["db"]
         db_path = os.path.join(self.db_dir, "default_data.json")
         with open(db_path, "r", encoding="utf-8") as f:
             db = json.load(f)
@@ -36,6 +42,17 @@ class DatabaseLoader:
                 db["firstNames"] = names
         except (OSError, ValueError):
             pass
+
+        _DEFAULT_CACHE["db"] = db
+        return db
+
+    def load_database(self, data_dir=None):
+        """
+        Load the complete compiled database.
+        If a custom data directory is provided, attempts to load and merge
+        custom JSON files with the built-in defaults.
+        """
+        db = self._load_builtin()
 
         # Merge in custom directory files if provided
         if data_dir and os.path.isdir(data_dir):
@@ -55,11 +72,15 @@ class DatabaseLoader:
 
     def load_names(self):
         """
-        Load the comprehensive names database.
+        Load the comprehensive names database (cached after first load).
         """
+        if _DEFAULT_CACHE["names"] is not None:
+            return _DEFAULT_CACHE["names"]
         names_path = os.path.join(self.db_dir, "names_data.json")
         with open(names_path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            names = json.load(f)
+        _DEFAULT_CACHE["names"] = names
+        return names
 
 def merge_database(base, custom):
     """

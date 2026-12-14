@@ -286,6 +286,11 @@ def test_no_female_rahul_and_no_honorific_first_names():
             assert p["spouseName"].split()[0].lower() not in honorifics
 
 
+def test_database_is_loaded_once_not_every_call():
+    from indian_fakedata import load_database
+    assert load_database() is load_database()
+
+
 def test_native_script_single_syllable_long_a():
     from indian_fakedata import transliterate
     assert transliterate("Das", "Devanagari") == "दास"

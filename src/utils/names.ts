@@ -30,15 +30,28 @@ const HONORIFIC_FIRST_NAMES = new Set([
 /**
  * First-name list ko saaf karo (v2.2.2): honorifics (Mis/Smt/Ms...) kabhi
  * first name nahi bante, aur "Rahul" female list me galti se pada hai —
- * pehle ~19% Rahul naam wale female aate the.
+ * pehle ~19% Rahul naam wale female aate the. Filtering har call pe poori
+ * list scan karti thi (slow), isliye ab rejection sampling hai: pick karo,
+ * galat nikla to dobara pick karo (rare case), 10 tries ke baad hi filter.
  */
-function cleanFirstNameList(list: NameEntry[], gender: Gender): NameEntry[] {
-  return list.filter(entry => {
-    const n = entry.name.trim().toLowerCase();
-    if (HONORIFIC_FIRST_NAMES.has(n)) return false;
-    if (gender === 'female' && n === 'rahul') return false;
-    return true;
-  });
+function isBlockedFirstName(name: string, gender: Gender): boolean {
+  const n = name.trim().toLowerCase();
+  if (HONORIFIC_FIRST_NAMES.has(n)) return true;
+  if (gender === 'female' && n === 'rahul') return true;
+  return false;
+}
+
+function sampleCleanFirstName(
+  list: NameEntry[],
+  gender: Gender,
+  rng: SeededRNG
+): { name: string; probability: number } | null {
+  for (let i = 0; i < 10 && list.length > 0; i++) {
+    const picked = sampleFromNameList(list, rng);
+    if (!isBlockedFirstName(picked.name, gender)) return picked;
+  }
+  const cleaned = list.filter(entry => !isBlockedFirstName(entry.name, gender));
+  return cleaned.length > 0 ? sampleFromNameList(cleaned, rng) : null;
 }
 
 /**
@@ -64,29 +77,29 @@ export function selectFirstName(
     }
     
     if (byState && byState[gender] && byState[gender].length > 0) {
-      const cleaned = cleanFirstNameList(byState[gender], gender);
-      if (cleaned.length > 0) return sampleFromNameList(cleaned, rng);
+      const picked = sampleCleanFirstName(byState[gender], gender, rng);
+      if (picked) return picked;
     }
 
     // Fallback to default names for this religion
     const byDefault = byReligion['default'];
     if (byDefault && byDefault[gender] && byDefault[gender].length > 0) {
-      const cleaned = cleanFirstNameList(byDefault[gender], gender);
-      if (cleaned.length > 0) return sampleFromNameList(cleaned, rng);
+      const picked = sampleCleanFirstName(byDefault[gender], gender, rng);
+      if (picked) return picked;
     }
 
     // Try 'other' gender
     if (byDefault && byDefault['other'] && byDefault['other'].length > 0) {
-      const cleaned = cleanFirstNameList(byDefault['other'], 'other');
-      if (cleaned.length > 0) return sampleFromNameList(cleaned, rng);
+      const picked = sampleCleanFirstName(byDefault['other'], 'other', rng);
+      if (picked) return picked;
     }
   }
 
   // Last resort: pick from Hindu defaults (most common)
   const hinduDefault = db.firstNames['hindu']?.['default']?.[gender];
   if (hinduDefault && hinduDefault.length > 0) {
-    const cleaned = cleanFirstNameList(hinduDefault, gender);
-    if (cleaned.length > 0) return sampleFromNameList(cleaned, rng);
+    const picked = sampleCleanFirstName(hinduDefault, gender, rng);
+    if (picked) return picked;
   }
   
   return { name: gender === 'male' ? 'Arjun' : 'Priya', probability: 0.01 };

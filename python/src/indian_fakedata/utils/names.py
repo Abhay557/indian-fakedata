@@ -33,17 +33,26 @@ def _get_state_region(state_id):
 _HONORIFIC_FIRST_NAMES = {"mis", "mrs", "mr", "ms", "smt", "shri", "shrimati", "sushri"}
 
 
-def _clean_first_name_list(names, gender):
-    """Honorifics hatao, aur female list se galti se pada "Rahul" bhi."""
-    cleaned = []
-    for entry in names:
-        n = str(entry.get("name", "")).strip().lower()
-        if n in _HONORIFIC_FIRST_NAMES:
-            continue
-        if gender == "female" and n == "rahul":
-            continue
-        cleaned.append(entry)
-    return cleaned
+def _is_blocked_first_name(name, gender):
+    n = str(name).strip().lower()
+    if n in _HONORIFIC_FIRST_NAMES:
+        return True
+    return gender == "female" and n == "rahul"
+
+
+def _sample_clean_first_name(names, gender, rng):
+    """Rejection sampling: galat naam aaye to dobara pick (rare case).
+    Poori list har call pe filter karna slow tha, isliye ye rakha."""
+    for _ in range(10):
+        if not names:
+            return None
+        name, prob = _sample_from_name_list(names, rng)
+        if not _is_blocked_first_name(name, gender):
+            return name, prob
+    cleaned = [e for e in names if not _is_blocked_first_name(e.get("name", ""), gender)]
+    if cleaned:
+        return _sample_from_name_list(cleaned, rng)
+    return None
 
 
 def _sample_from_name_list(names, rng):
@@ -68,29 +77,29 @@ def select_first_name(db, religion_id, state_id, gender, rng):
             by_state = by_religion.get(region_id)
 
         if by_state and by_state.get(gender) and len(by_state[gender]) > 0:
-            cleaned = _clean_first_name_list(by_state[gender], gender)
-            if cleaned:
-                return _sample_from_name_list(cleaned, rng)
+            picked = _sample_clean_first_name(by_state[gender], gender, rng)
+            if picked:
+                return picked
 
         # Fallback to default names for this religion
         by_default = by_religion.get('default')
         if by_default and by_default.get(gender) and len(by_default[gender]) > 0:
-            cleaned = _clean_first_name_list(by_default[gender], gender)
-            if cleaned:
-                return _sample_from_name_list(cleaned, rng)
+            picked = _sample_clean_first_name(by_default[gender], gender, rng)
+            if picked:
+                return picked
 
         # Try 'other' gender
         if by_default and by_default.get('other') and len(by_default['other']) > 0:
-            cleaned = _clean_first_name_list(by_default['other'], "other")
-            if cleaned:
-                return _sample_from_name_list(cleaned, rng)
+            picked = _sample_clean_first_name(by_default['other'], "other", rng)
+            if picked:
+                return picked
 
     # Last resort: pick from Hindu defaults (most common)
     hindu_default = db.get("firstNames", {}).get('hindu', {}).get('default', {}).get(gender)
     if hindu_default and len(hindu_default) > 0:
-        cleaned = _clean_first_name_list(hindu_default, gender)
-        if cleaned:
-            return _sample_from_name_list(cleaned, rng)
+        picked = _sample_clean_first_name(hindu_default, gender, rng)
+        if picked:
+            return picked
 
     return ('Arjun' if gender == 'male' else 'Priya', 0.01)
 
