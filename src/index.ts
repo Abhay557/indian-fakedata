@@ -102,6 +102,7 @@ export type { SkillsOptions } from './utils/skills.js';
 export { transliterate, scriptForLanguage, containsIndic } from './utils/transliterate.js';
 export type { ScriptName } from './utils/transliterate.js';
 export { generateGeo, stateGeoBounds, stateGeoAnchor } from './utils/geo.js';
+export { REFERENCE_DATE, REFERENCE_YEAR } from './utils/identifiers.js';
 export { generateLifeEvents } from './utils/lifeEvents.js';
 export type { LifeEventsOptions } from './utils/lifeEvents.js';
 export { generateHouseholdEconomy, emiFor } from './utils/economy.js';

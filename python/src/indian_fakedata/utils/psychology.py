@@ -18,6 +18,7 @@ from indian_fakedata.core.sampler import (
     weighted_sample_from_record, bernoulli_sample,
     gaussian_sample,
 )
+from indian_fakedata.utils.identifiers import REFERENCE_YEAR
 
 
 def _clamp_score(val):
@@ -570,8 +571,7 @@ def generate_education_details(education, gender, state_id, social_category, are
     # Qualification year
     qualification_year = None
     if education not in ('illiterate', 'literate_below_primary'):
-        from datetime import datetime
-        current_year = datetime.now().year
+        current_year = REFERENCE_YEAR
         edu_age_map = {
             'primary': 11, 'middle': 14, 'secondary': 16,
             'higher_secondary': 18, 'graduate': 22, 'postgraduate': 24,

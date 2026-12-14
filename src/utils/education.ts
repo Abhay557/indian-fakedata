@@ -23,6 +23,7 @@ import {
   bernoulliSample,
   uniformSample
 } from '../core/sampler.js';
+import { REFERENCE_YEAR } from './identifiers.js';
 
 /** Approximate age at which each education level is completed */
 const COMPLETION_AGE: Record<EducationLevel, number> = {
@@ -308,7 +309,7 @@ export function generateEducationTimeline(
   const stages: EducationLevel[] = stageSequence(education);
   if (stages.length === 0) return [];
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = REFERENCE_YEAR;
   const birthYear = currentYear - age;
   const timeline: EducationStage[] = [];
 

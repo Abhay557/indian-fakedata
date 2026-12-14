@@ -12,6 +12,7 @@
 import type { DemographicProfile } from '../types.js';
 import type { SimulatedOutcomes } from './outcomes.js';
 import { profileFestivals } from './festivals.js';
+import { REFERENCE_DATE, REFERENCE_YEAR } from './identifiers.js';
 
 // ─────────────────────────────────────────────────────────────
 // Types
@@ -52,6 +53,13 @@ export interface NarrativeDocument {
 function toTitleCase(str: string): string {
   return str.replace(/\b\w/g, c => c.toUpperCase());
 }
+
+// Narrative dates bhi fixed reference date pe hain, taaki same seed
+// enriched output bhi har din same rahe (v2.2.2).
+const REFERENCE_DATE_LABEL = (() => {
+  const [y, m, d] = REFERENCE_DATE.split('-');
+  return `${d}/${m}/${y}`;
+})();
 
 function formatIncome(inr: number): string {
   if (inr >= 10000000) return `₹${(inr / 10000000).toFixed(2)} Cr`;
@@ -122,8 +130,8 @@ PERSONAL LOAN APPLICATION FORM
 ${profile.bankName.toUpperCase()} | IFSC: ${profile.bankIFSC}
 ─────────────────────────────────────────────────────────────────
 
-APPLICATION DATE: ${new Date().toLocaleDateString('en-IN')}
-APPLICATION NO: ${profile.bankAccountNumber.slice(0, 6)}-LA-${new Date().getFullYear()}
+APPLICATION DATE: ${REFERENCE_DATE_LABEL}
+APPLICATION NO: ${profile.bankAccountNumber.slice(0, 6)}-LA-${REFERENCE_YEAR}
 
 SECTION A — APPLICANT DETAILS
 ──────────────────────────────
@@ -179,7 +187,7 @@ DECLARATION
 I, ${profile.firstName} ${profile.lastName}, hereby declare that the information furnished above is true and correct to the best of my knowledge. I authorize ${profile.bankName} to verify the information and obtain my credit report from any credit bureau.
 
 Signature: _______________________
-Date      : ${new Date().toLocaleDateString('en-IN')}
+Date      : ${REFERENCE_DATE_LABEL}
 Place     : ${profile.district}, ${profile.state}
 
 [For Bank Use Only]
@@ -218,7 +226,7 @@ ${profile.district} District, ${profile.state}
 ─────────────────────────────────────────────────────────────────
 
 OPD No.       : OPD-${profile.id.slice(0, 8).toUpperCase()}
-Date          : ${new Date().toLocaleDateString('en-IN')}
+Date          : ${REFERENCE_DATE_LABEL}
 Consulting Dr.: Dr. [Name], MBBS ${profile.areaType === 'urban' ? 'MD' : ''}
 
 PATIENT INFORMATION
@@ -267,7 +275,7 @@ ${outcomes.health.healthRiskScore > 60
     : '1. No immediate intervention required\n2. Continue healthy lifestyle\n3. Annual health screening recommended'
 }
 
-Doctor's Signature: _________________________ Date: ${new Date().toLocaleDateString('en-IN')}
+Doctor's Signature: _________________________ Date: ${REFERENCE_DATE_LABEL}
 `.trim();
 
   const entities = extractEntities(content, profile);
@@ -369,7 +377,7 @@ Department of Food, Civil Supplies & Consumer Affairs
 Government of ${profile.state}
 ─────────────────────────────────────────────────────────────────
 
-Form No: NFSA-RC-${profile.stateCode}-${new Date().getFullYear()}
+Form No: NFSA-RC-${profile.stateCode}-${REFERENCE_YEAR}
 Category Applied For: ${profile.rationCardType === 'AAY' ? 'Antyodaya Anna Yojana (AAY)' : profile.rationCardType === 'BPL' ? 'Below Poverty Line (BPL)' : 'Above Poverty Line (APL)'}
 
 HOUSEHOLD DETAILS
@@ -413,7 +421,7 @@ DECLARATION
 I declare that the above information is correct and that our household is not in possession of any existing ration card.
 
 Applicant Signature: ____________________
-Date: ${new Date().toLocaleDateString('en-IN')}
+Date: ${REFERENCE_DATE_LABEL}
 
 [For Office Use Only]
 Verified by Supply Inspector: _____________
@@ -445,7 +453,7 @@ function generateSchoolEnrollment(
   const content = `
 ADMISSION APPLICATION FORM — ${profile.educationDetails.institutionType.toUpperCase()} SCHOOL
 ${profile.district} District, ${profile.state}
-Academic Year: ${new Date().getFullYear()}-${new Date().getFullYear() + 1}
+Academic Year: ${REFERENCE_YEAR}-${REFERENCE_YEAR + 1}
 ─────────────────────────────────────────────────────────────────
 
 STUDENT DETAILS
@@ -490,7 +498,7 @@ Scholarship        : ${profile.socialCategory === 'SC' || profile.socialCategory
 RTE Admission (25%): ${profile.annualIncomeINR < 200000 ? 'Applied under RTE Act 2009' : 'Not applicable'}
 Mid-Day Meal       : Yes (Government scheme)
 
-Parent Signature: ____________________  Date: ${new Date().toLocaleDateString('en-IN')}
+Parent Signature: ____________________  Date: ${REFERENCE_DATE_LABEL}
 `.trim();
 
   const entities = extractEntities(content, profile);
@@ -559,7 +567,7 @@ Languages     : ${toTitleCase(profile.motherTongue)}${profile.secondLanguage ? `
 
 DECLARATION
 I hereby declare that the above information is true to the best of my knowledge.
-Place: ${profile.district}   Date: ${new Date().toLocaleDateString('en-IN')}
+Place: ${profile.district}   Date: ${REFERENCE_DATE_LABEL}
 `.trim();
 
   const entities = extractEntities(content, profile);

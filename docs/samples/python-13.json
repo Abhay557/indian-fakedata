@@ -9,7 +9,7 @@
   "spouseName": "Phul Verma",
   "gender": "male",
   "age": 41,
-  "dateOfBirth": "1985-04-16",
+  "dateOfBirth": "1984-06-10",
   "bloodGroup": "AB+",
   "heightCm": 153.9,
   "weightKg": 44.1,
@@ -290,17 +290,17 @@
   },
   "lifeEvents": [
     {
-      "year": 1985,
+      "year": 1984,
       "event": "born",
       "detail": "Born in Jehanabad."
     },
     {
-      "year": 2012,
+      "year": 2011,
       "event": "married",
       "detail": "Married Phul Verma."
     },
     {
-      "year": 2013,
+      "year": 2012,
       "event": "child_born",
       "detail": "Birth of child 1."
     },

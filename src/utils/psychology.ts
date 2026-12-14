@@ -28,6 +28,7 @@ import {
   weightedSample, weightedSampleFromRecord, bernoulliSample,
   gaussianSample, uniformSample
 } from '../core/sampler.js';
+import { REFERENCE_YEAR } from './identifiers.js';
 
 // ═════════════════════════════════════════════════════════════
 // 1. POLITICAL LEANING
@@ -1009,7 +1010,7 @@ export function generateEducationDetails(
   // ── Qualification year ──
   let qualificationYear: number | undefined;
   if (education !== 'illiterate' && education !== 'literate_below_primary') {
-    const currentYear = new Date().getFullYear();
+    const currentYear = REFERENCE_YEAR;
     const eduAge: Record<string, number> = {
       primary: 11, middle: 14, secondary: 16,
       higher_secondary: 18, graduate: 22, postgraduate: 24,

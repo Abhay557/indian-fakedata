@@ -9,7 +9,7 @@
   "spouseName": null,
   "gender": "female",
   "age": 8,
-  "dateOfBirth": "2018-02-13",
+  "dateOfBirth": "2017-04-09",
   "bloodGroup": "B+",
   "heightCm": 138.0,
   "weightKg": 31.9,
@@ -233,7 +233,7 @@
   },
   "lifeEvents": [
     {
-      "year": 2018,
+      "year": 2017,
       "event": "born",
       "detail": "Born in Pune."
     },

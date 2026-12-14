@@ -15,6 +15,7 @@ from indian_fakedata.core.sampler import (
     weighted_sample_from_record, gaussian_sample, bernoulli_sample,
     uniform_sample,
 )
+from indian_fakedata.utils.identifiers import REFERENCE_YEAR
 
 # Approximate age at which each education level is completed
 COMPLETION_AGE = {
@@ -224,7 +225,7 @@ def generate_education_timeline(
     if not stages:
         return []
 
-    current_year = datetime.now().year
+    current_year = REFERENCE_YEAR
     birth_year = current_year - age
     timeline = []
     previous_end = birth_year + 5  # schooling starts around age 6

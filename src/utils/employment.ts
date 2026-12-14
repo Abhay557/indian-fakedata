@@ -11,6 +11,7 @@
  */
 
 import { uniformSample, weightedSampleFromRecord } from '../core/sampler.js';
+import { REFERENCE_YEAR } from './identifiers.js';
 import type {
   EducationLevel,
   EmploymentSector,
@@ -182,7 +183,7 @@ export function generateEmploymentTimeline(
   opts: EmploymentTimelineOptions,
   rng: SeededRNG
 ): EmploymentStage[] {
-  const currentYear = opts.currentYear ?? new Date().getFullYear();
+  const currentYear = opts.currentYear ?? REFERENCE_YEAR;
   const startAge = WORK_START_AGE[opts.education] ?? 18;
 
   // no work history yet: students, unemployed, young homemakers, children

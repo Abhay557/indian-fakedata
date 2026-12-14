@@ -15,6 +15,7 @@ import type {
   MaritalStatus,
   SeededRNG,
 } from '../types.js';
+import { REFERENCE_YEAR } from './identifiers.js';
 
 /** Life event kinds in rough life order */
 export type LifeEventType =
@@ -62,7 +63,7 @@ export function generateLifeEvents(
   opts: LifeEventsOptions,
   rng: SeededRNG
 ): LifeEvent[] {
-  const currentYear = opts.currentYear ?? new Date().getFullYear();
+  const currentYear = opts.currentYear ?? REFERENCE_YEAR;
   const birthYear = parseInt(opts.dateOfBirth.slice(0, 4), 10) || currentYear - opts.age;
   const events: LifeEvent[] = [];
 

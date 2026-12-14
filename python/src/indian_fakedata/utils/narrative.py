@@ -10,6 +10,11 @@ import re
 from datetime import datetime
 
 from indian_fakedata.utils.festivals import profile_festivals
+from indian_fakedata.utils.identifiers import REFERENCE_YEAR, REFERENCE_DATE
+
+# Narrative dates fixed on reference date taaki same seed enriched output
+# bhi har din same rahe (v2.2.2).
+_CDATE = "01/01/2026"  # REFERENCE_DATE in dd/mm/yyyy
 
 def to_title_case(s: str) -> str:
     if not s:
@@ -108,8 +113,8 @@ def generate_loan_application(profile, outcomes):
     else:
         loan_amt = format_income(profile.get("annualIncomeINR", 10000) * 2)
 
-    cyear = datetime.now().year
-    cdate = datetime.now().strftime("%d/%m/%Y")
+    cyear = REFERENCE_YEAR
+    cdate = _CDATE
     
     aadhaar_spaced = re.sub(r'(.{4})', r'\1 ', profile.get("aadhaarNumber", "")).strip()
 
@@ -199,7 +204,7 @@ def generate_medical_consultation(profile, outcomes):
     health = outcomes.get("health", {})
     conditions_str = ", ".join(health.get("likelyConditions", [])) or "No chronic conditions flagged"
     bmi = profile.get("bmi", 22.0)
-    cdate = datetime.now().strftime("%d/%m/%Y")
+    cdate = _CDATE
 
     risk_score = health.get("healthRiskScore", 30)
     if risk_score > 60:
@@ -353,8 +358,8 @@ Friend: Kuch nahi yaar. {f"{sport} dekhne ka plan hai TV pe." if sport != "none"
     }
 
 def generate_ration_card_application(profile):
-    cdate = datetime.now().strftime("%d/%m/%Y")
-    cyear = datetime.now().year
+    cdate = _CDATE
+    cyear = REFERENCE_YEAR
     
     cat_applied = (
         'Antyodaya Anna Yojana (AAY)' if profile.get("rationCardType") == 'AAY'
@@ -438,8 +443,8 @@ Ward/Village Panchayat: _________________
     }
 
 def generate_school_enrollment(profile, outcomes):
-    cdate = datetime.now().strftime("%d/%m/%Y")
-    cyear = datetime.now().year
+    cdate = _CDATE
+    cyear = REFERENCE_YEAR
     
     edu_details = profile.get("educationDetails", {})
     lit = outcomes.get("education", {}).get("functionalLiteracy", 50)
@@ -519,7 +524,7 @@ Parent Signature: ____________________  Date: {cdate}
 def generate_resume(profile, outcomes):
     # Resume / CV (v2.0.9) — draws on the employment timeline + skills block
     # when present, with safe fallbacks for older profiles.
-    cdate = datetime.now().strftime("%d/%m/%Y")
+    cdate = _CDATE
     timeline = profile.get("employmentTimeline") or []
     skills = profile.get("skills") or {}
     edu_stages = profile.get("educationTimeline", [])

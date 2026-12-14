@@ -22,9 +22,9 @@ def generate_life_events(age, date_of_birth, marital_status,
     Runs on an isolated stream AFTER profile assembly (draws never touch
     the main stream), so pre-existing fields for a seed stay identical.
     """
-    from datetime import datetime
+    from indian_fakedata.utils.identifiers import REFERENCE_YEAR
     if current_year is None:
-        current_year = datetime.now().year
+        current_year = REFERENCE_YEAR
     try:
         birth_year = int(str(date_of_birth)[:4])
     except (ValueError, TypeError):

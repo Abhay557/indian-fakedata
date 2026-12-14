@@ -239,21 +239,23 @@ export function generateEmail(firstName: string, lastName: string, rng: SeededRN
 // ─────────────────────────────────────────────────────────────
 
 /**
- * Generate a date of birth from age.
- * Produces a realistic date within the year implied by the age.
+ * Fixed reference date for all age/date maths (v2.2.2).
+ * Pehle DOB "aaj" se banta tha, isliye same seed kal alag DOB deta tha.
+ * Ab har profile isi date pe based hai, to same seed hamesha same profile
+ * dega, chahe kabhi bhi generate karo. `age` ka matlab hai: is date pe umar.
  */
+export const REFERENCE_DATE = '2026-01-01';
+export const REFERENCE_YEAR = 2026;
+
 export function generateDOB(age: number, rng: SeededRNG): string {
-  // v2.0.7 fix: purane version mein month/day random the — birthday aaj ke
-  // baad aane par actual calendar age = age-1 ho jata tha. ab base date =
-  // aaj minus `age` saal, minus 0-364 din jitter => exact age match, hamesha.
-  const today = new Date();
-  const base = new Date(today.getFullYear() - Math.floor(age),
-    today.getMonth(), today.getDate());
+  // base date = fixed reference date minus `age` saal, minus 0-364 din
+  // jitter => reference date pe exact age match, hamesha same output.
+  const base = Date.UTC(REFERENCE_YEAR - Math.floor(age), 0, 1);
   const jitterDays = Math.floor(rng.next() * 365);
-  const birth = new Date(base.getTime() - jitterDays * 86400000);
-  const y = birth.getFullYear();
-  const m = String(birth.getMonth() + 1).padStart(2, '0');
-  const d = String(birth.getDate()).padStart(2, '0');
+  const birth = new Date(base - jitterDays * 86400000);
+  const y = birth.getUTCFullYear();
+  const m = String(birth.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(birth.getUTCDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
 

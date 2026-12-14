@@ -183,21 +183,20 @@ def generate_email(first_name, last_name, rng):
 
 
 
-def generate_dob(age, rng):
-    """Generate a date of birth that is exactly consistent with `age`.
+# Fixed reference date for all age/date maths (v2.2.2).
+# Pehle DOB "aaj" se banta tha, isliye same seed kal alag DOB deta tha.
+# Ab har profile isi date pe based hai, to same seed hamesha same profile
+# dega. `age` ka matlab hai: is date pe umar.
+REFERENCE_YEAR = 2026
+REFERENCE_DATE = "2026-01-01"
 
-    Purana bug: month/day random hote the, to kabhi-kabari birthday abhi
-    saal ke baad mein aati -> actual calendar age = age-1 hota. Ab base
-    date = aaj minus `age` saal, uske pehle 0-364 din ka jitter —
-    guaranteed: exact calendar age == `age`, har baar.
-    """
-    from datetime import datetime, timedelta
-    today = datetime.now().date()
-    try:
-        base = today.replace(year=today.year - int(age))
-    except ValueError:
-        # Feb-29 edge: shift day to Feb-28
-        base = today.replace(year=today.year - int(age), day=28)
+
+def generate_dob(age, rng):
+    """Generate a date of birth that is exactly consistent with `age`
+    at the fixed reference date (2026-01-01), so a seed never changes
+    from day to day."""
+    from datetime import date, timedelta
+    base = date(REFERENCE_YEAR - int(age), 1, 1)
     jitter_days = int(math.floor(rng.next() * 365))
     birth = base - timedelta(days=jitter_days)
     return birth.strftime("%Y-%m-%d")

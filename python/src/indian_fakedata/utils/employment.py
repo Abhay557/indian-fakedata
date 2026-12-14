@@ -12,6 +12,7 @@ homemakers get an empty timeline; retirees get completed-only history.
 """
 
 from indian_fakedata.core.sampler import uniform_sample, weighted_sample_from_record
+from indian_fakedata.utils.identifiers import REFERENCE_YEAR
 
 # Typical age when people with a given education start working
 WORK_START_AGE = {
@@ -163,7 +164,7 @@ def generate_employment_timeline(age, education, occupation, employment_sector,
     """
     from datetime import datetime
     if current_year is None:
-        current_year = datetime.now().year
+        current_year = REFERENCE_YEAR
     start_age = WORK_START_AGE.get(education, 18)
 
     # no work history yet: students, unemployed, young homemakers, children

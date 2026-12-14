@@ -43,6 +43,7 @@ from indian_fakedata.utils.transliterate import (
     transliterate, script_for_language, contains_indic,
 )
 from indian_fakedata.utils.geo import generate_geo, state_geo_bounds, state_geo_anchor
+from indian_fakedata.utils.identifiers import REFERENCE_DATE, REFERENCE_YEAR
 from indian_fakedata.utils.life_events import generate_life_events
 from indian_fakedata.utils.economy import generate_household_economy, emi_for
 from indian_fakedata.utils.festivals import generate_festivals, profile_festivals
@@ -90,6 +91,8 @@ __all__ = [
     "script_for_language",
     "contains_indic",
     "generate_geo",
+    "REFERENCE_DATE",
+    "REFERENCE_YEAR",
     "state_geo_bounds",
     "state_geo_anchor",
     "generate_life_events",
