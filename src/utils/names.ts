@@ -22,6 +22,25 @@ function getStateRegion(stateId: string): string {
   return 'default';
 }
 
+/** Titles that data me first name ban ke ghus gaye hain — ye naam nahi hain. */
+const HONORIFIC_FIRST_NAMES = new Set([
+  'mis', 'mrs', 'mr', 'ms', 'smt', 'shri', 'shrimati', 'sushri',
+]);
+
+/**
+ * First-name list ko saaf karo (v2.2.2): honorifics (Mis/Smt/Ms...) kabhi
+ * first name nahi bante, aur "Rahul" female list me galti se pada hai —
+ * pehle ~19% Rahul naam wale female aate the.
+ */
+function cleanFirstNameList(list: NameEntry[], gender: Gender): NameEntry[] {
+  return list.filter(entry => {
+    const n = entry.name.trim().toLowerCase();
+    if (HONORIFIC_FIRST_NAMES.has(n)) return false;
+    if (gender === 'female' && n === 'rahul') return false;
+    return true;
+  });
+}
+
 /**
  * Select a first name based on religion, state, and gender.
  * Cascading lookup: religion+state → religion+region → religion+default → any default
@@ -45,25 +64,29 @@ export function selectFirstName(
     }
     
     if (byState && byState[gender] && byState[gender].length > 0) {
-      return sampleFromNameList(byState[gender], rng);
+      const cleaned = cleanFirstNameList(byState[gender], gender);
+      if (cleaned.length > 0) return sampleFromNameList(cleaned, rng);
     }
-    
+
     // Fallback to default names for this religion
     const byDefault = byReligion['default'];
     if (byDefault && byDefault[gender] && byDefault[gender].length > 0) {
-      return sampleFromNameList(byDefault[gender], rng);
+      const cleaned = cleanFirstNameList(byDefault[gender], gender);
+      if (cleaned.length > 0) return sampleFromNameList(cleaned, rng);
     }
-    
+
     // Try 'other' gender
     if (byDefault && byDefault['other'] && byDefault['other'].length > 0) {
-      return sampleFromNameList(byDefault['other'], rng);
+      const cleaned = cleanFirstNameList(byDefault['other'], 'other');
+      if (cleaned.length > 0) return sampleFromNameList(cleaned, rng);
     }
   }
-  
+
   // Last resort: pick from Hindu defaults (most common)
   const hinduDefault = db.firstNames['hindu']?.['default']?.[gender];
   if (hinduDefault && hinduDefault.length > 0) {
-    return sampleFromNameList(hinduDefault, rng);
+    const cleaned = cleanFirstNameList(hinduDefault, gender);
+    if (cleaned.length > 0) return sampleFromNameList(cleaned, rng);
   }
   
   return { name: gender === 'male' ? 'Arjun' : 'Priya', probability: 0.01 };

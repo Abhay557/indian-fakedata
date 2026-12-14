@@ -272,3 +272,15 @@ def test_generated_profiles_validate_clean_all_ages():
         result = validate_profile(p)
         assert result["errors"] == []
         assert result["valid"] is True
+
+
+def test_no_female_rahul_and_no_honorific_first_names():
+    honorifics = {"mis", "mrs", "mr", "ms", "smt", "shri", "shrimati", "sushri"}
+    rows = generate(count=4000, seed=777)
+    assert not [p for p in rows if p["firstName"] == "Rahul" and p["gender"] == "female"]
+    for p in rows:
+        assert p["firstName"].lower() not in honorifics
+        assert p["fatherName"].split()[0].lower() not in honorifics
+        assert p["motherName"].split()[0].lower() not in honorifics
+        if p.get("spouseName"):
+            assert p["spouseName"].split()[0].lower() not in honorifics

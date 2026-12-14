@@ -362,3 +362,22 @@ describe('validateProfile actually checks formats and contradictions', () => {
     }
   });
 });
+
+describe('names are not titles and Rahul is not a girl name', () => {
+  const rows = generate({ count: 6000, seed: 777 });
+  const honorifics = new Set(['mis', 'mrs', 'mr', 'ms', 'smt', 'shri', 'shrimati', 'sushri']);
+
+  it('no female profile is named Rahul', () => {
+    const femaleRahul = rows.filter(p => p.firstName === 'Rahul' && p.gender === 'female');
+    expect(femaleRahul.length).toBe(0);
+  });
+
+  it('honorifics never appear as first names (self or parents/spouse)', () => {
+    for (const p of rows) {
+      expect(honorifics.has(p.firstName.toLowerCase())).toBe(false);
+      expect(honorifics.has(p.fatherName.split(' ')[0].toLowerCase())).toBe(false);
+      expect(honorifics.has(p.motherName.split(' ')[0].toLowerCase())).toBe(false);
+      if (p.spouseName) expect(honorifics.has(p.spouseName.split(' ')[0].toLowerCase())).toBe(false);
+    }
+  });
+});
