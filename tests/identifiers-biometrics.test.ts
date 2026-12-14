@@ -6,14 +6,14 @@ import {
   generateWeight,
   generateBloodGroup,
   generateAddress,
+  REFERENCE_YEAR,
 } from '../src/utils/identifiers.js';
 
-// small helper: age from a dob string
+// small helper: age from a dob string, at the fixed reference date (2026-01-01)
 function ageFromDOB(dob: string): number {
   const [year, month, day] = dob.split('-').map(Number);
-  const now = new Date();
-  let age = now.getFullYear() - year;
-  const birthdayPassed = now.getMonth() + 1 > month || (now.getMonth() + 1 === month && now.getDate() >= day);
+  let age = REFERENCE_YEAR - year;
+  const birthdayPassed = 1 > month || (1 === month && 1 >= day);
   if (!birthdayPassed) age--;
   return age;
 }

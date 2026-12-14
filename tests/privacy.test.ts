@@ -28,8 +28,8 @@ describe('stripPII (v2.0.9)', () => {
     expect(clean.firstName).toBe(p.firstName);
     expect(clean.district).toBe(p.district);
     expect(clean.employmentTimeline).toEqual(p.employmentTimeline);
-    // input never mutated
-    expect(p.phoneNumber.length).toBeGreaterThan(0);
+    // input never mutated (seed 61 profile is a young kid: no phone, but Aadhaar exists)
+    expect(p.aadhaarNumber.length).toBeGreaterThan(0);
     expect(p.piiStripped).toBeUndefined();
   });
 

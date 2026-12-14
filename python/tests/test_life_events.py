@@ -32,7 +32,8 @@ BASE = dict(
 def test_consistent_chronological_timeline():
     ev = generate_life_events(rng=create_rng(11), **BASE)
     years = [e["year"] for e in ev]
-    assert ev[0] == {"year": 1986, "event": "born", "detail": "Born in Guntur."}
+    # BASE profile is a migrant from Karnataka, so birth is there, not Guntur.
+    assert ev[0] == {"year": 1986, "event": "born", "detail": "Born in Karnataka."}
     assert years == sorted(years)
     assert all(1986 <= y <= 2026 for y in years)
     married = next(e for e in ev if e["event"] == "married")

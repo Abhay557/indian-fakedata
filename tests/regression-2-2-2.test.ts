@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { execSync } from 'child_process';
 import { generate, generateEnriched, generateFamily, stripPII, transliterate, validateProfile, REFERENCE_DATE, REFERENCE_YEAR } from '../src/index.js';
-import { findUnknownFields } from '../src/utils/cli-stream.js';
+import {
+  findUnknownFields, flattenObject, escapeCSVValue, getPathValue,
+  pickRecordFields, createStatsCounters, updateStatsCounters, formatStatsCounters,
+} from '../src/utils/cli-stream.js';
 
 // New suite for the 2.2.2 audit fixes. Old slow/flaky suites are removed
 // at the end; this file carries the regression tests for every fix.
@@ -417,4 +420,48 @@ describe('CLI --fields validates field names', () => {
     expect(stderr).toContain('unknown field');
     expect(stderr).toContain('nope');
   }, 60000);
+});
+
+// Unit tests moved here from the deleted slow cli.test.ts (20 process
+// spawns, ~100s). These cover the same helpers without spawning anything.
+describe('cli streaming helpers', () => {
+  it('flattens nested objects and escapes CSV values', () => {
+    const flat = flattenObject({
+      id: '123', name: { first: 'Abhay', last: 'Mourya' },
+      stats: { iq: 120, personality: { openness: 80 } },
+      interests: ['music', 'sports'],
+    });
+    expect(flat.id).toBe('123');
+    expect(flat.name_first).toBe('Abhay');
+    expect(flat.stats_personality_openness).toBe(80);
+    expect(flat.interests).toBe('music; sports');
+    expect(escapeCSVValue('a,b')).toBe('"a,b"');
+    expect(escapeCSVValue('say "hi"')).toBe('"say ""hi"""');
+    expect(escapeCSVValue(null)).toBe('');
+    expect(escapeCSVValue(42)).toBe('42');
+  });
+
+  it('picks fields by dot path and skips missing ones', () => {
+    const record = {
+      firstName: 'Abhay', state: 'Punjab',
+      appearance: { skinTone: 'wheatish', build: 'average' },
+    };
+    expect(pickRecordFields(record, ['firstName', 'appearance.skinTone', 'nope'])).toEqual({
+      firstName: 'Abhay',
+      'appearance.skinTone': 'wheatish',
+    });
+    expect(getPathValue(record, 'appearance.build')).toBe('average');
+    expect(getPathValue(record, 'appearance.missing')).toBeUndefined();
+  });
+
+  it('counts stats categories and formats a readable summary', () => {
+    const stats = createStatsCounters();
+    updateStatsCounters(stats, { religion: 'Hindu', state: 'Punjab', gender: 'male', areaType: 'rural', education: 'primary', occupation: 'cultivator' });
+    updateStatsCounters(stats, { profile: { religion: 'Muslim', state: 'Punjab', gender: 'female', areaType: 'urban', education: 'graduate', occupation: 'other_worker' } });
+    updateStatsCounters(stats, null);
+    const lines = formatStatsCounters(stats);
+    expect(lines[0]).toBe('[Stats] 2 profiles');
+    expect(lines.join('\n')).toContain('religion: Hindu 1 (50.0%), Muslim 1 (50.0%)');
+    expect(lines.join('\n')).toContain('state: Punjab 2 (100.0%)');
+  });
 });

@@ -8,14 +8,15 @@ from indian_fakedata.utils.identifiers import (
     generate_dob,
     generate_height,
     generate_weight,
+    REFERENCE_YEAR,
 )
 
 
 def _age_from_dob(dob):
+    # Age at the fixed reference date (2026-01-01), not today.
     year, month, day = (int(x) for x in dob.split("-"))
-    today = date.today()
-    age = today.year - year
-    if (today.month, today.day) < (month, day):
+    age = REFERENCE_YEAR - year
+    if (1, 1) < (month, day):
         age -= 1
     return age
 
