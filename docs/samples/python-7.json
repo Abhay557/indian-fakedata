@@ -271,7 +271,7 @@
     "savingsOrientation": 21,
     "riskAppetite": 15
   },
-  "householdSize": 1,
+  "householdSize": 2,
   "householdAssets": {
     "hasRadioTransistor": false,
     "hasTelevision": true,
@@ -335,7 +335,7 @@
     {
       "year": 1985,
       "event": "born",
-      "detail": "Born in Guntur."
+      "detail": "Born in Karnataka."
     },
     {
       "year": 2003,
@@ -370,12 +370,12 @@
   ],
   "householdEconomy": {
     "monthlyBudget": {
-      "food": 46324,
-      "housing": 19007,
-      "transport": 8691,
-      "education": 6372,
-      "health": 8706,
-      "other": 0
+      "food": 46716,
+      "housing": 18833,
+      "transport": 8611,
+      "education": 6313,
+      "health": 8626,
+      "other": 1
     },
     "loans": [],
     "creditHistory": {

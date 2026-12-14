@@ -175,7 +175,7 @@ def _generate_single_profile(db, constraints, rng, include_probability_metrics):
     vehicle_type = generate_vehicle_type(
         socio["income"], path["areaType"],
         household_assets.get("hasCar", False),
-        household_assets.get("hasScooter", False), rng
+        household_assets.get("hasScooter", False), socio["age"], rng
     )
     vehicle_reg = generate_vehicle_registration(path["stateId"], rng) if vehicle_type != "none" else None
 
@@ -183,6 +183,17 @@ def _generate_single_profile(db, constraints, rng, include_probability_metrics):
     digital = generate_digital_access(socio["age"], socio["education"], socio["income"], path["areaType"], rng)
     generated_upi = generate_upi(phone, first_name, rng) if digital["hasSmartphone"] else None
     upi_id = generated_upi if is_adult else None
+
+    # Household reconcile: personal cheez hai to household me bhi honi
+    # chahiye (bank account -> banking, smartphone -> phone, vehicle -> scooter/car).
+    if is_adult and bank["bankAccountNumber"]:
+        household_assets["bankingService"] = True
+    if vehicle_type == "two_wheeler":
+        household_assets["hasScooter"] = True
+    if vehicle_type in ("four_wheeler", "commercial"):
+        household_assets["hasCar"] = True
+    if digital["hasSmartphone"]:
+        household_assets["hasPhone"] = True
 
     # Step 14: Psychology & Behavior
     religiosity_level = generate_religiosity(

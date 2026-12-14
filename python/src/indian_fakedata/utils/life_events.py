@@ -31,8 +31,11 @@ def generate_life_events(age, date_of_birth, marital_status,
         birth_year = current_year - age
 
     events = []
-    events.append({"year": birth_year, "event": "born",
-                   "detail": f"Born in {district}."})
+    # Migrant ka birth current district me nahi hota — origin state likho.
+    born_detail = (f"Born in {migration_origin_state}."
+                   if is_migrant and migration_origin_state
+                   else f"Born in {district}.")
+    events.append({"year": birth_year, "event": "born", "detail": born_detail})
 
     # Job switches mirror the employment timeline exactly (no new facts)
     for i, s in enumerate(employment_timeline or []):

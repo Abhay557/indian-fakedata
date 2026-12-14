@@ -1,5 +1,5 @@
 {
-  "id": "0ab29572-6756-4167-8fe0-c1451d1c7b9f",
+  "id": "ab295726-7561-4671-be0c-1451d1c7b9f6",
   "synthetic": true,
   "generator": "indian-fakedata@2.2.1",
   "firstName": "Sangeeta",
@@ -17,14 +17,14 @@
   "appearance": {
     "heightCm": 138.0,
     "build": "average",
-    "faceShape": "oblong",
-    "skinTone": "deep_brown",
-    "noseType": "aquiline",
-    "eyeColor": "dark_brown",
-    "eyeShape": "hooded",
+    "faceShape": "heart",
+    "skinTone": "wheatish",
+    "noseType": "straight",
+    "eyeColor": "brown",
+    "eyeShape": "almond",
     "hairColor": "black",
-    "hairTexture": "straight",
-    "hairLength": "long",
+    "hairTexture": "curly",
+    "hairLength": "short",
     "facialHair": null
   },
   "aadhaarNumber": "862050651400",
@@ -48,8 +48,8 @@
   "locality": "Near Mosque",
   "pinCode": "411978",
   "geo": {
-    "latitude": 18.4754,
-    "longitude": 73.8102
+    "latitude": 18.55,
+    "longitude": 73.6609
   },
   "religion": "Hindu",
   "caste": "Deshastha Brahmin",
@@ -81,50 +81,50 @@
   "usesSocialMedia": false,
   "upiId": null,
   "personality": {
-    "openness": 58,
-    "conscientiousness": 68,
-    "extraversion": 56,
-    "agreeableness": 56,
-    "neuroticism": 59
+    "openness": 64,
+    "conscientiousness": 27,
+    "extraversion": 85,
+    "agreeableness": 73,
+    "neuroticism": 66
   },
   "personalityTraits": {
-    "summary": "A balanced, adaptable person who is open-minded, disciplined and kind-hearted. Still finding their footing in life, they feel things deeply and care about those around them.",
+    "summary": "An outgoing, people-oriented person who is open-minded, easy-going and kind-hearted. Still finding their footing in life, they feel things deeply and care about those around them.",
     "strengths": [
       "creative and curious",
-      "organized and punctual",
+      "adapts to change quickly",
       "compassionate and helpful"
     ],
     "weaknesses": [
       "worries about small things",
       "needs company to feel energised",
-      "perfectionist, can be rigid"
+      "procrastinates under pressure"
     ],
     "traitLabels": [
       "open-minded",
-      "disciplined",
+      "easy-going",
       "outgoing",
       "kind-hearted",
       "sensitive"
     ],
-    "communicationStyle": "expressive",
-    "decisionStyle": "analytical",
-    "socialBehavior": "ambivert"
+    "communicationStyle": "polite_indirect",
+    "decisionStyle": "impulsive",
+    "socialBehavior": "outgoing"
   },
-  "politicalLeaning": "nationalist_right",
-  "religiosity": "somewhat_religious",
+  "politicalLeaning": "regionalist",
+  "religiosity": "very_religious",
   "cognitiveProfile": {
-    "aptitudeScore": 14,
-    "numeracyScore": 5,
-    "literacyScore": 38,
-    "digitalLiteracyScore": 1,
-    "financialLiteracyScore": 8
+    "aptitudeScore": 1,
+    "numeracyScore": 32,
+    "literacyScore": 29,
+    "digitalLiteracyScore": 12,
+    "financialLiteracyScore": 22
   },
   "interests": {
     "primarySport": "volleyball",
-    "petPreference": "dogs",
+    "petPreference": "none",
     "entertainment": [
-      "Cricket Matches",
-      "Religious Programs",
+      "Bollywood",
+      "Regional Cinema",
       "Devotional Music"
     ],
     "readingHabit": "rare",
@@ -134,8 +134,8 @@
   "habits": {
     "tobaccoUse": "none",
     "alcoholUse": "none",
-    "exerciseFrequency": "never",
-    "avgSleepHours": 8.6,
+    "exerciseFrequency": "occasional",
+    "avgSleepHours": 9.1,
     "cooksAtHome": true,
     "chronotype": "moderate"
   },
@@ -160,33 +160,36 @@
   ],
   "moviePreferences": {
     "genres": [
-      "Family drama",
-      "Animation/Family"
+      "Romance",
+      "Mystery/Suspense",
+      "Spy/Espionage action",
+      "War/Patriotic"
     ],
     "favoriteLanguages": [
-      "Marathi"
+      "Marathi",
+      "Hindi"
     ],
     "anime": false,
     "animePreferences": null,
     "favoriteAnimeTitles": null,
-    "primaryPlatform": "television",
-    "watchFrequency": "daily"
+    "primaryPlatform": "none",
+    "watchFrequency": "weekly"
   },
   "culturalProfile": {
-    "entrepreneurialScore": 8,
-    "academicOrientation": 71,
-    "artisticInclination": 55,
-    "militaryTradition": 25,
-    "agriculturalRootedness": 25,
-    "artisanTradition": 7,
-    "bureaucraticOrientation": 83,
-    "socialActivism": 42,
-    "communityBonding": 49,
-    "migrationTendency": 30,
-    "careerPreference": "government_service",
-    "familyStructure": "extended_family",
-    "savingsOrientation": 35,
-    "riskAppetite": 22
+    "entrepreneurialScore": 40,
+    "academicOrientation": 82,
+    "artisticInclination": 66,
+    "militaryTradition": 34,
+    "agriculturalRootedness": 37,
+    "artisanTradition": 14,
+    "bureaucraticOrientation": 58,
+    "socialActivism": 41,
+    "communityBonding": 70,
+    "migrationTendency": 55,
+    "careerPreference": "professional",
+    "familyStructure": "joint_family",
+    "savingsOrientation": 72,
+    "riskAppetite": 39
   },
   "householdSize": 2,
   "householdAssets": {
@@ -235,26 +238,26 @@
     {
       "year": 2017,
       "event": "born",
-      "detail": "Born in Pune."
+      "detail": "Born in Tamil Nadu."
     },
     {
-      "year": 2021,
+      "year": 2020,
       "event": "migrated",
       "detail": "Migrated from Tamil Nadu to Maharashtra."
     }
   ],
   "householdEconomy": {
     "monthlyBudget": {
-      "food": 516,
-      "housing": 239,
-      "transport": 127,
-      "education": 21,
-      "health": 97,
-      "other": 0
+      "food": 526,
+      "housing": 210,
+      "transport": 135,
+      "education": 22,
+      "health": 106,
+      "other": 1
     },
     "loans": [],
     "creditHistory": {
-      "score": 717,
+      "score": 745,
       "activeLoans": 0,
       "missedPayments12m": 0,
       "oldestAccountYears": 0

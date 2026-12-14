@@ -148,3 +148,28 @@ def test_strip_pii_scrubs_nested_text_and_does_not_mutate():
     assert orig["aadhaarNumber"] in orig["lifeEvents"][0]["detail"]
     clean["lifeEvents"][0]["detail"] = "changed"
     assert orig["lifeEvents"][0]["detail"] != "changed"
+
+
+def test_no_contradictions_inside_profile():
+    rows = generate(count=2000, seed=12345)
+    for p in rows:
+        if p.get("isMigrant"):
+            born = (p.get("lifeEvents") or [{}])[0].get("detail", "")
+            assert p["district"] not in born
+            assert p["migrationOriginState"] in born
+        if p.get("bankAccountNumber"):
+            assert p["householdAssets"]["bankingService"] is True
+        if p.get("maritalStatus") == "married":
+            assert p["householdSize"] >= 2
+        if p.get("vehicleType") == "two_wheeler":
+            assert p["householdAssets"]["hasScooter"] is True
+        if p.get("vehicleType") == "four_wheeler":
+            assert p["householdAssets"]["hasCar"] is True
+        if p.get("hasSmartphone"):
+            assert p["householdAssets"]["hasPhone"] is True
+        if p.get("occupation") == "non_worker":
+            assert not any(s.get("status") == "current"
+                           for s in p.get("employmentTimeline") or [])
+        if p["age"] < 18:
+            assert p.get("vehicleType") in (None, "none")
+            assert p.get("vehicleRegistration") is None

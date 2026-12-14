@@ -195,6 +195,9 @@ export function generateEmploymentTimeline(
     return [];
   }
   if (opts.employmentSector === 'homemaker' && opts.age < 30) return [];
+  // Non-worker ki current job nahi hoti (retired ki purani history chalegi,
+  // uski saari stages completed hongi, current nahi).
+  if (opts.occupation === 'non_worker' && opts.employmentSector !== 'retired') return [];
 
   const retired = opts.employmentSector === 'retired';
   // career window: school-leaving age -> now (or age 60 for retirees/elders)

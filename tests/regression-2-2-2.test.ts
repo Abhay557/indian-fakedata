@@ -184,3 +184,55 @@ describe('stripPII does not leak', () => {
     expect(orig.lifeEvents[0].detail).not.toBe('changed');
   });
 });
+
+describe('no contradictions inside one profile', () => {
+  const rows = generate({ count: 3000, seed: 12345 });
+
+  it('migrant is not "born in" the current district', () => {
+    for (const p of rows) {
+      if (!p.isMigrant) continue;
+      expect(p.lifeEvents?.[0]?.detail).not.toContain(p.district);
+      expect(p.lifeEvents?.[0]?.detail).toContain(p.migrationOriginState!);
+    }
+  });
+
+  it('bank account implies household banking', () => {
+    for (const p of rows) {
+      if (p.bankAccountNumber) expect(p.householdAssets.bankingService).toBe(true);
+    }
+  });
+
+  it('married never lives alone (household size at least 2)', () => {
+    for (const p of rows) {
+      if (p.maritalStatus === 'married') expect(p.householdSize).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('vehicle type matches household scooter/car', () => {
+    for (const p of rows) {
+      if (p.vehicleType === 'two_wheeler') expect(p.householdAssets.hasScooter).toBe(true);
+      if (p.vehicleType === 'four_wheeler') expect(p.householdAssets.hasCar).toBe(true);
+    }
+  });
+
+  it('smartphone implies household has a phone', () => {
+    for (const p of rows) {
+      if (p.hasSmartphone) expect(p.householdAssets.hasPhone).toBe(true);
+    }
+  });
+
+  it('non-worker has no current job in the timeline', () => {
+    for (const p of rows) {
+      if (p.occupation !== 'non_worker') continue;
+      expect((p.employmentTimeline ?? []).some(s => s.status === 'current')).toBe(false);
+    }
+  });
+
+  it('under 18 never owns a vehicle', () => {
+    for (const p of rows) {
+      if (p.age >= 18) continue;
+      expect(p.vehicleType ?? 'none').toBe('none');
+      expect(p.vehicleRegistration).toBeUndefined();
+    }
+  });
+});

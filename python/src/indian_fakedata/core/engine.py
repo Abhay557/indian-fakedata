@@ -641,6 +641,9 @@ def resolve_socioeconomic_layers(db, path, constraints, rng):
 
     # -- Household Size --
     household_size = household_size_sample(rng, path["areaType"])
+    # Married banda akela (size 1) nahi rehta — spouse bhi ghar me hota hai.
+    if marital_status == "married":
+        household_size = max(2, household_size)
 
     # -- Income (conditioned on age-corrected education and occupation) --
     income = income_sample(rng, {

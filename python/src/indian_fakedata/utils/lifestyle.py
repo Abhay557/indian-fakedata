@@ -280,8 +280,11 @@ def generate_digital_access(age, education, income, area_type, rng):
 
 # ─── Vehicle Type ──────────────────────────────────────────────
 
-def generate_vehicle_type(income, area_type, has_car, has_scooter, rng):
+def generate_vehicle_type(income, area_type, has_car, has_scooter, age, rng):
     """Vehicle type based on income, area, and household assets."""
+    # Naabaalig ke naam pe vehicle registration nahi hota.
+    if age < 18:
+        return 'none'
     if has_car:
         return 'four_wheeler' if rng.next() < 0.9 else 'two_wheeler'
     if has_scooter:

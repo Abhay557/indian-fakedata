@@ -449,8 +449,11 @@ export function generateVehicleType(
   areaType: AreaType,
   hasCar: boolean,
   hasScooter: boolean,
+  age: number,
   rng: SeededRNG
 ): 'two_wheeler' | 'four_wheeler' | 'commercial' | 'none' {
+  // Naabaalig ke naam pe vehicle registration nahi hota.
+  if (age < 18) return 'none';
   if (hasCar) {
     return rng.next() < 0.9 ? 'four_wheeler' : 'two_wheeler';
   }

@@ -286,7 +286,7 @@ function generateSingleProfile(
   // ── Step 12: Vehicle ──────────────────────────────────
   const vehicleType = generateVehicleType(
     socio.income, path.areaType,
-    socio.householdAssets.hasCar, socio.householdAssets.hasScooter, rng
+    socio.householdAssets.hasCar, socio.householdAssets.hasScooter, socio.age, rng
   );
   const vehicleRegistration = vehicleType !== 'none'
     ? generateVehicleRegistration(path.stateId, rng)
@@ -298,6 +298,16 @@ function generateSingleProfile(
   );
   const generatedUpiId = hasSmartphone ? generateUPI(phoneNumber, firstName, rng) : undefined;
   const upiId = isAdult ? generatedUpiId : undefined;
+
+  // ── Household reconcile (v2.2.2) ───────────────────────
+  // Personal cheez hai to household me bhi honi chahiye: bank account hai
+  // to banking service bhi true, smartphone hai to ghar me phone bhi,
+  // vehicle hai to household me scooter/car bhi. Pehle dono alag-alag
+  // sample hote the isliye contradictions aate the.
+  if (isAdult && bankAccountNumber) socio.householdAssets.bankingService = true;
+  if (vehicleType === 'two_wheeler') socio.householdAssets.hasScooter = true;
+  if (vehicleType === 'four_wheeler' || vehicleType === 'commercial') socio.householdAssets.hasCar = true;
+  if (hasSmartphone) socio.householdAssets.hasPhone = true;
 
   // ── Step 14: Psychology & Behavior ─────────────────────
   const religiosity = generateReligiosity(

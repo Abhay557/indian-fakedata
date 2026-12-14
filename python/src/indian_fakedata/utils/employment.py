@@ -172,6 +172,9 @@ def generate_employment_timeline(age, education, occupation, employment_sector,
         return []
     if employment_sector == "homemaker" and age < 30:
         return []
+    # Non-worker ki current job nahi hoti (retired ki purani history chalegi).
+    if occupation == "non_worker" and employment_sector != "retired":
+        return []
 
     retired = employment_sector == "retired"
     # career window: school-leaving age -> now (or age 60 for retirees/elders)

@@ -67,7 +67,12 @@ export function generateLifeEvents(
   const birthYear = parseInt(opts.dateOfBirth.slice(0, 4), 10) || currentYear - opts.age;
   const events: LifeEvent[] = [];
 
-  events.push({ year: birthYear, event: 'born', detail: `Born in ${opts.district}.` });
+  // Migrant ka birth current district me nahi hota — origin state likho,
+  // warna profile khud se contradict karega ("migrant, born in Pune").
+  const bornDetail = opts.isMigrant && opts.migrationOriginState
+    ? `Born in ${opts.migrationOriginState}.`
+    : `Born in ${opts.district}.`;
+  events.push({ year: birthYear, event: 'born', detail: bornDetail });
 
   // Job switches mirror the employment timeline exactly (no new facts)
   for (let i = 0; i < opts.employmentTimeline.length; i++) {

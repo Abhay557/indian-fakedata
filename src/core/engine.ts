@@ -447,7 +447,11 @@ export function resolveSocioeconomicLayers(
   }
 
   // ── Household Size ────────────────────────────────────
-  const householdSize = householdSizeSample(rng, path.areaType);
+  const sampledHouseholdSize = householdSizeSample(rng, path.areaType);
+  // Married banda akela (size 1) nahi rehta — spouse bhi ghar me hota hai.
+  const householdSize = maritalStatus === 'married'
+    ? Math.max(2, sampledHouseholdSize)
+    : sampledHouseholdSize;
 
   // ── Income (conditioned on age-corrected education and occupation) ──
   let income = incomeSample(rng, {

@@ -227,7 +227,7 @@
     "savingsOrientation": 61,
     "riskAppetite": 7
   },
-  "householdSize": 1,
+  "householdSize": 2,
   "householdAssets": {
     "hasRadioTransistor": false,
     "hasTelevision": true,
@@ -317,12 +317,12 @@
   ],
   "householdEconomy": {
     "monthlyBudget": {
-      "food": 6331,
-      "housing": 2698,
-      "transport": 1624,
-      "education": 956,
-      "health": 1491,
-      "other": 0
+      "food": 6395,
+      "housing": 2672,
+      "transport": 1608,
+      "education": 947,
+      "health": 1477,
+      "other": 1
     },
     "loans": [],
     "creditHistory": {
