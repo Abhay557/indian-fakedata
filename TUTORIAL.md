@@ -12,6 +12,7 @@ This tutorial provides complete, drop-in code snippets demonstrating how to prog
 5. [Memory-Efficient Generation (Streaming)](#5-memory-efficient-generation-streaming)
 6. [New in 2.0.9 (Work History, Skills, Personas, Trust)](#6-new-in-209-work-history-skills-personas-trust)
 7. [New in 2.1.0 (Native Script Output)](#7-new-in-210-native-script-output)
+8. [New in 2.2.2 (Consistent Dates, Districts, Families)](#8-new-in-222-consistent-dates-districts-families)
 
 ---
 
@@ -67,8 +68,7 @@ const filteredProfiles = generate({
     state: 'Tamil Nadu',
     gender: 'female',
     areaType: 'rural',
-    minAge: 18,
-    maxAge: 45
+    ageRange: { min: 18, max: 45 }
   }
 });
 
@@ -86,8 +86,7 @@ filtered_profiles = generate(
         "state": "Tamil Nadu",
         "gender": "female",
         "areaType": "rural",
-        "minAge": 18,
-        "maxAge": 45
+        "ageRange": {"min": 18, "max": 45},
     }
 )
 
@@ -106,6 +105,8 @@ import { generateEnriched } from '@abhay557/indian-fakedata';
 
 const enriched = generateEnriched({
   count: 1,
+  seed: 42,                   // fixed seed + adult age range: credit/loan examples below are meaningful
+  constraints: { ageRange: { min: 25, max: 60 } },
   includeOutcomes: true,      // Layer 2: credit Score, drops, wage metrics
   narrativeTypes: ['all'],    // Layer 3: loan apps, Hinglish WhatsApp chats, OPD records
   includeAgentPersona: true,  // Layer 4: LLM system prompt & worldview beliefs
@@ -135,6 +136,8 @@ from indian_fakedata import generate_enriched
 
 enriched = generate_enriched(
     count=1,
+    seed=42,                     # fixed seed + adult age range for the credit/loan examples
+    constraints={"ageRange": {"min": 25, "max": 60}},
     include_outcomes=True,       # Layer 2
     narrative_types=['all'],     # Layer 3
     include_agent_persona=True,  # Layer 4
@@ -329,7 +332,7 @@ console.log(user.nativeScript);
 const script = scriptForLanguage(user.motherTongue); // 'Devanagari', 'Tamil', ... or 'Latin'
 console.log(transliterate('Pushpa Sharma', script));
 
-console.log(user.geo); // v2.1.0 item 2: { latitude, longitude }, state-clamped
+console.log(user.geo); // { latitude, longitude } near the profile's district, state-clamped (district-anchored since 2.2.2)
 
 console.log(user.lifeEvents); // v2.1.0 item 3: dated, cross-checked life events
 
@@ -397,4 +400,78 @@ indian-fakedata -c 50 --persona --persona-lang hindi --strip-pii --validate -f j
 # v2.1.0 item 9: score any batch you already generated
 indian-fakedata -c 200 -f jsonl -o batch.jsonl --seed 5
 indian-fakedata --eval batch.jsonl
+```
+
+---
+
+## 8. New in 2.2.2 (Consistent Dates, Districts, Families)
+
+2.2.2 is an audit-fix release. The important behaviour changes:
+
+- **Fixed reference date:** dates are calculated from **2026-01-01**
+  (`REFERENCE_DATE` / `REFERENCE_YEAR`), so the same seed gives the same
+  profile on any day. `age` is the age on that date.
+- **District PINs and geo points:** `pinCode` uses the district's sorting
+  prefix (Pune → `411…`, never Goa's `403…`; Andhra Pradesh never gets
+  Telangana's `500–509`), and `geo` clusters around the district, not the
+  state capital.
+- **Linked families:** every `generateFamily` member shares the head's
+  district, address, PIN and household, and spouses/parents cross-link by
+  full name.
+- **Consistent profiles:** migrants are no longer "born in" their current
+  district, married profiles never have household size 1, vehicle/smartphone/
+  bank-account owners imply the matching household assets, non-workers have
+  no current job, and under-18s never own vehicles.
+- **Children:** under-13s get no personal phone/email/smartphone; under-18s
+  get no credit score (`0` = no history), no loans, and no loan-application
+  narrative (an ineligibility note instead).
+- **Impossible constraints throw:** e.g. a married child or an 8-year-old
+  graduate now raises an error instead of returning nonsense profiles.
+- **Stricter validation:** `validateProfile` also checks Aadhaar format +
+  Verhoeff checksum, PIN/phone/email/IFSC formats, age-vs-DOB at the
+  reference date, and cross-field contradictions.
+- **`stripPII`:** also clears date of birth, locality and `seed`, deep-copies,
+  and scrubs names/identifiers out of nested text (life events included), so
+  masked copies cannot leak or rebuild the original.
+- **Names/native script:** "Rahul" is never generated as a female name,
+  honorifics (Mis/Smt/…) never appear as first names, and one-syllable names
+  transliterate with a long 'a' (`Das` → दास, `Ram` → राम; `Pant` stays पंत).
+- **CLI:** `--fields` with an unknown field name exits with an error instead
+  of printing an empty object. Python loads its database once per process,
+  so repeated `generate_user` calls are much faster.
+
+```typescript
+import { generate, validateProfile, stripPII, REFERENCE_DATE } from '@abhay557/indian-fakedata';
+
+const user = generate({ seed: 7 })[0];
+console.log(REFERENCE_DATE);        // '2026-01-01' — age/DOB are based on this date
+console.log(user.pinCode);          // district sorting prefix, e.g. Guntur '522…'
+console.log(validateProfile(user)); // { valid: true, errors: [] } for generated profiles
+
+const safe = stripPII(user, { maskNames: true });
+console.log(safe.dateOfBirth, safe.locality, safe.seed); // '', '', 0 — cannot rebuild the original
+
+// Impossible combination: throws instead of returning a married child
+try {
+  generate({ constraints: { ageRange: { min: 0, max: 8 }, maritalStatus: 'married' } });
+} catch (e) {
+  console.log(e.message); // Constraint error: maritalStatus "married" needs age at least 18...
+}
+```
+
+```python
+from indian_fakedata import generate, validate_profile, strip_pii, REFERENCE_DATE
+
+user = generate(seed=7)[0]
+print(REFERENCE_DATE)         # "2026-01-01"
+print(user["pinCode"])        # district sorting prefix
+print(validate_profile(user)) # {"valid": True, "errors": []}
+
+safe = strip_pii(user, mask_names=True)
+print(safe["dateOfBirth"], safe["locality"], safe["seed"])  # "", "", 0
+```
+
+```bash
+# Unknown field names now exit 1 with an error (previously printed {})
+indian-fakedata -c 1 --seed 7 --fields nope
 ```

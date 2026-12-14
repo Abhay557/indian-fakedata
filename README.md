@@ -86,7 +86,7 @@ user = generate_user(seed=7)
 indian-fakedata -c 1000 -f csv -o profiles.csv
 ```
 
-> **Seeds:** the same seed always gives the same profile, as long as you use the same version and the same language (Node or Python). The two languages use random numbers differently, so one seed gives different results in each. A new release can also change what a seed gives. In a batch, each profile uses the base seed plus its index, so a profile's `seed` field reproduces that profile on its own. See the [Changelog](https://github.com/Abhay557/indian-fakedata/blob/main/CHANGELOG.md).
+> **Seeds:** the same seed always gives the same profile, as long as you use the same version and the same language (Node or Python). The two languages use random numbers differently, so one seed gives different results in each. A new release can also change what a seed gives. In a batch, each profile uses the base seed plus its index, so a profile's `seed` field reproduces that profile on its own. Dates are calculated from a fixed reference date (**2026-01-01**, exported as `REFERENCE_DATE` / `REFERENCE_YEAR`), so a seed gives the same date of birth on any day; `age` is the age on that reference date. See the [Changelog](https://github.com/Abhay557/indian-fakedata/blob/main/CHANGELOG.md).
 
 ---
 
@@ -528,7 +528,7 @@ Run with no arguments to display the full help menu.
 | `--no-metrics` | | Exclude probability metrics from output | included |
 | `--family` | | Generate a full family (head + spouse + parents + children + siblings) from one seed | off |
 | `--version` | `-v` | Show the installed version | |
-| `--check-latest` | | Check npm for a newer release | |
+| `--check-latest` | | Check npm/PyPI for a newer release | |
 | `--help` | `-h` | Show help screen | |
 
 ### Demographic Constraints
@@ -551,7 +551,10 @@ Filter generated profiles to specific demographic slices:
 | `--maritalStatus <status>` | `never_married`, `married`, `widowed`, etc. |
 
 `--motherTongue` must be a language present in the database. Unknown values
-fail with an error instead of silently falling back to Hindi.
+fail with an error instead of silently falling back to Hindi. Impossible
+constraint combinations (for example a married child or an 8-year-old
+graduate) also fail with an error, and `--fields` with an unknown field
+name exits with an error instead of printing an empty object.
 
 ### Enrichment Layers (Progressive Depth)
 
@@ -560,7 +563,7 @@ fail with an error instead of silently falling back to Hindi.
 | `--enrich` | Enable **all** enrichment layers (outcomes + `narrative all` + persona) |
 | `--outcomes` | **[Layer 2]** Add credit score, health risk, employment outcome, education attainment |
 | `--bias <0-1>` | Bias dial for outcome simulation. `0.0` = pure meritocracy, `1.0` = max historical discrimination. Default: `0.3` |
-| `--narrative <type>` | **[Layer 3]** Generate realistic Indian text documents. Repeat for multiple types: `loan_application`, `medical_consultation`, `school_enrollment`, `ration_card_application`, `hinglish_conversation`, `all` |
+| `--narrative <type>` | **[Layer 3]** Generate realistic Indian text documents. Repeat for multiple types: `loan_application`, `medical_consultation`, `school_enrollment`, `ration_card_application`, `hinglish_conversation`, `resume`, `customer_support_chat`, `all` |
 | `--persona` | **[Layer 4]** Generate LLM-ready agent persona (system prompt + full roleplay prompt, beliefs, memory seeds) |
 
 ### Quick Examples
@@ -602,9 +605,10 @@ const users = generateUsers({ count: 5, seed: '011' });
 // A highly educated female IT professional from Karnataka
 const dev = generateUser({ highlyEducated: true, gender: 'female', constraints: { state: 'Karnataka' } });
 
-// Full relational household from one seed: spouse, parents, children,
-// siblings all share the head's state/religion/caste/surname and keep
-// age-consistent relationships. Fully reproducible for the same seed.
+// Full relational household from one seed: spouse, parents, children and
+// siblings all share the head's state/religion/caste/surname and district
+// (same address, PIN and household), cross-link each other's names, and
+// keep age-consistent relationships. Fully reproducible for the same seed.
 const family = generateFamily({ seed: '011' });
 family.spouse?.lastName;         // === family.head.lastName
 family.children.map(c => c.age); // younger than head

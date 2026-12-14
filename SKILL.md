@@ -88,7 +88,7 @@ indian-fakedata -c 50000 -f jsonl -o tn.jsonl --state "Tamil Nadu" --religion Hi
 | `generateUsers({ count, seed, ... })` | `generate_users(count=..., seed=..., ...)` |
 | `generateFamily({ seed, constraints })` | `generate_family(seed=..., constraints=...)` |
 | `generatePersona({ seed, ... })` | `generate_persona(seed=...)` → `{ "user": ..., "persona": ... }` |
-| `simulateOutcomes(profile, options)` | `simulate_outcomes(profile, options)` |
+| `simulateOutcomes(profile, biasLevel, rng)` | `simulate_outcomes(profile, bias_level, rng)` |
 | `generateNarrative(profile, type)` | `generate_narrative(profile, type)` |
 | `generateAgentPersona(profile)` | `generate_agent_persona(profile)` |
 | `saveProfilesToFile(dataset, path, format)` | `save_profiles(dataset, path, format)` |
@@ -105,7 +105,11 @@ indian-fakedata -c 50000 -f jsonl -o tn.jsonl --state "Tamil Nadu" --religion Hi
 - **Batch seeds**: profile `i` uses `base seed + i`, so every profile has its
   own seed. Passing that field back as `seed` regenerates that profile alone.
 - `generateUser({ seed: 7 })` reproduces the README "Output Sample" profile
-  (Pushpa Sharma, Maharashtra, Kolhapur) in the Python implementation.
+  (Sarwan Das, Andhra Pradesh, Guntur) in the Python implementation.
+- **Fixed reference date (2.2.2):** all date maths uses 2026-01-01
+  (`REFERENCE_DATE` / `REFERENCE_YEAR`, exported from the package). `age` is
+  the age on that date, so the same seed gives the same DOB forever — never
+  compute age from "today" when verifying generated profiles.
 
 ## 5. Data & truthfulness rules
 
@@ -139,7 +143,8 @@ psychology (Big Five, cognitive profile, political leaning), work history
 wages), skills (`skills`: technical/soft lists, certifications, per-language
 speaking/reading/writing levels), native script (`nativeScript`: names,
 district, address transliterated into the mother-tongue script),
-location point (`geo`: approximate latitude/longitude, state-clamped),
+location point (`geo`: approximate latitude/longitude clustered around the
+profile's district, clamped inside the state),
 life events (`lifeEvents`: dated birth/marriage/children/migration/job/
 retirement events, cross-checked with the profile),
 household economy (`householdEconomy`: budget split, loans with EMI,
@@ -231,11 +236,18 @@ v2.0.9 CLI adds `--fields` (comma-separated, repeatable, dot paths allowed:
 and `--stats` (stderr distribution summary over religion, state, gender,
 areaType, education, occupation). `--strip-pii` (+ `--mask-names`) sanitizes
 CLI output; `--validate` exits non-zero on invalid profiles. Validation runs
-on full records before any shaping.
+on full records before any shaping. Since 2.2.2, unknown `--fields` names
+exit 1 with an error instead of printing an empty object.
 
 v2.0.9 validation: `validateProfile(profile)` → `{ valid, errors }`
 (Python: `validate_profile(profile)` → `{"valid", "errors"}`) checks
-required fields, enum values and provenance markers; `getProfileSchema()` /
+required fields, enum values and provenance markers. Since 2.2.2 it also
+checks Aadhaar format + Verhoeff checksum, PIN/phone/email/IFSC formats,
+age-vs-DOB at the reference date, and cross-field contradictions (married
+minor, married with household size 1, bank account without banking service,
+non-worker with a current job, under-18 vehicle owner, ...). Generated
+profiles always validate clean, including minors (under-13s have empty
+phone/email; under-18s have empty PAN/voter/bank fields). `getProfileSchema()` /
 `get_profile_schema()` exports the versioned JSON Schema. Zero dependencies.
 The canonical file ships at `schema/profile-2.0.9.json` (both test suites
 assert it matches the function output).
@@ -244,7 +256,10 @@ v2.0.9 sharing: `stripPII(profile)` (Python: `strip_pii(profile)`) empties
 Aadhaar/PAN/voter/phone/email/bank-account/UPI/PIN/geo/street-address (Roman
 and native script), keeps shape and provenance, adds `piiStripped: true`.
 `maskNames: true` (`mask_names=True`) reduces names to initials. Validate
-before stripping. `redactPII(text, profile)` (`redact_pii(...)`) applies the
+before stripping. Since 2.2.2 the copy is deep-cloned, nested strings (life
+events etc.) are scrubbed of the original names/identifiers, and date of
+birth, locality and `seed` are cleared — a stripped copy can never rebuild
+the original profile. `redactPII(text, profile)` (`redact_pii(...)`) applies the
 same rules to narrative, persona and other generated text.
 `stripFamilyPII(family)` (`strip_family_pii(family)`) cleans every member of
 a family result.
@@ -288,12 +303,36 @@ v2.1.0 eval harness: `evaluateDataset(profiles)` (Python:
 validity and consistency breakdowns; `checkConsistency(profile)` reuses
 the per-profile checks; `--eval file.jsonl` scores a file from the CLI.
 
+v2.2.2 is an audit-fix release (seeded output changes from 2.2.1):
+- **Fixed reference date** (2026-01-01) for DOB and all timeline years —
+  a seed now gives the same profile on any day; `age` is age on that date.
+- **District PINs and geo:** `pinCode` uses the district sorting prefix
+  (Pune `411…`, Andhra Pradesh never Telangana `500–509`), and `geo`
+  clusters around the district instead of the state capital.
+- **Consistent profiles:** migrants are not "born in" their current
+  district (life-events birth detail uses the origin state), a bank account
+  implies `bankingService`, married profiles have household size ≥ 2,
+  `two_wheeler` implies `hasScooter`, smartphone implies `hasPhone`,
+  non-workers have no current job stage, and under-18s never own vehicles.
+- **Children:** under-13s have no personal phone/email/smartphone;
+  under-18s have credit score `0` (no-history sentinel), no loans, and a
+  loan narrative that is an ineligibility note, not an application form.
+- **Impossible constraints throw** (married child, 8-year-old graduate,
+  child cultivator) instead of returning nonsense profiles.
+- **Names:** "Rahul" is never generated female; honorifics (Mis/Smt/Ms/…)
+  never appear as first names; one-syllable names transliterate with long
+  'a' (Das → दास, Ram → राम; Pant stays पंत).
+- **Python speed:** the database is loaded once per process, so repeated
+  `generate_user` calls no longer reload JSON every call.
+
 The v2.0.3 generators consume RNG draws appended AFTER all existing draws,
 so they never disturbed pre-existing fields when introduced.
 
 `generateFamily` returns: `{ head, spouse?, parents: { father?, mother? },
 children: [...], siblings: [...] }` — all members share the head's surname,
-caste, religion, and state; ages are logically ordered.
+caste, religion, state, district, address, PIN, geo point and household;
+spouses and parents cross-link by full name, children/siblings name the
+right parents, and ages are logically ordered.
 
 `generatePersona` returns `{ "user": <profile>, "persona": <agent persona with
 systemPrompt, fullPrompt, beliefs, memorySeeds, behaviorRules> }`. `fullPrompt`
@@ -310,13 +349,16 @@ from indian_fakedata import generate, generate_user, generate_family
 profiles = generate(count=5, constraints={"state": "Punjab", "religion": "Sikh"})
 assert all(p["state"] == "Punjab" for p in profiles)
 
-# 2. Seed reproducibility
-assert generate_user(seed=7)["firstName"] == "Pushpa Sharma".split()[0]
+# 2. Seed reproducibility (README sample profile: Sarwan Das, Guntur)
+assert generate_user(seed=7)["firstName"] == "Sarwan"
 
-# 3. Family consistency
+# 3. Family consistency: same surname, same district, spouse cross-link
 fam = generate_family(seed="011")
-members = [fam["head"]] + [fam["spouse"]] if fam["spouse"] else []
+members = [fam["head"]] + ([fam["spouse"]] if fam["spouse"] else [])
 assert len({m["lastName"] for m in members}) == 1  # same surname
+assert all(m["district"] == fam["head"]["district"] for m in members)
+if fam["spouse"]:
+    assert fam["spouse"]["spouseName"] == f"{fam['head']['firstName']} {fam['head']['lastName']}"
 
 # 4. v2.0.7 enrichment fields
 p = generate_user(seed=7)
@@ -335,3 +377,6 @@ TypeScript equivalents: `generate`, `generateUser`, `generateFamily` (assert on
 - ❌ Assuming the package reads Excel/CSV at runtime — it does not.
 - ❌ Passing `--family` with `-f csv` — rejected; use json/jsonl.
 - ❌ Forgetting `include_probability_metrics=False` when compact output is wanted.
+- ❌ Computing age from "today" — use `REFERENCE_DATE` (2026-01-01); `age` is age on that date.
+- ❌ Asking for impossible constraint combos (married child, 8-year-old graduate) — they throw by design since 2.2.2.
+- ❌ Passing unknown `--fields` names — the CLI exits 1 with an error since 2.2.2.
