@@ -20,18 +20,26 @@ describe('outcome value domains', () => {
   const profiles = makeProfiles(100);
   const results = profiles.map((p) => simulate(p));
 
-  it('credit score stays inside 300-900', () => {
-    for (const r of results) {
+  it('credit score stays inside 300-900 (minors: 0 = no history)', () => {
+    results.forEach((r, i) => {
+      if (profiles[i].age < 18) {
+        expect(r.credit.creditScore).toBe(0);
+        return;
+      }
       expect(r.credit.creditScore).toBeGreaterThanOrEqual(300);
       expect(r.credit.creditScore).toBeLessThanOrEqual(900);
-    }
+    });
   });
 
-  it('loan approval probability stays inside 0.02-0.97', () => {
-    for (const r of results) {
+  it('loan approval probability stays inside 0.02-0.97 (minors: 0)', () => {
+    results.forEach((r, i) => {
+      if (profiles[i].age < 18) {
+        expect(r.credit.loanApprovalProbability).toBe(0);
+        return;
+      }
       expect(r.credit.loanApprovalProbability).toBeGreaterThanOrEqual(0.02);
       expect(r.credit.loanApprovalProbability).toBeLessThanOrEqual(0.97);
-    }
+    });
   });
 
   it('approved loan amount is either undefined or within limits', () => {
@@ -93,11 +101,15 @@ describe('outcome value domains', () => {
     }
   });
 
-  it('expected monthly wage stays inside 3000-500000', () => {
-    for (const r of results) {
+  it('expected monthly wage stays inside 3000-500000 (minors: 0)', () => {
+    results.forEach((r, i) => {
+      if (profiles[i].age < 18) {
+        expect(r.employment.expectedMonthlyWageINR).toBe(0);
+        return;
+      }
       expect(r.employment.expectedMonthlyWageINR).toBeGreaterThanOrEqual(3000);
       expect(r.employment.expectedMonthlyWageINR).toBeLessThanOrEqual(500000);
-    }
+    });
   });
 
   it('wage gap ratio stays inside 0.5-1.0', () => {

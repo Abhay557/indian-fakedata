@@ -63,6 +63,9 @@ def test_score_bands_track_missed_payments():
     clean = 0
     for r in rows:
         h = r["householdEconomy"]["creditHistory"]
+        if r["age"] < 18:  # minors: no credit history (score 0)
+            assert h["score"] == 0
+            continue
         assert 300 <= h["score"] <= 900
         if h["missedPayments12m"] == 0:
             assert h["score"] >= 695

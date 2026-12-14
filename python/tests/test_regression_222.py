@@ -1,6 +1,6 @@
 """Regression tests for the 2.2.2 audit fixes (mirrors the Node suite)."""
 
-from indian_fakedata import REFERENCE_DATE, REFERENCE_YEAR, generate, generate_family, strip_pii
+from indian_fakedata import REFERENCE_DATE, REFERENCE_YEAR, generate, generate_enriched, generate_family, strip_pii
 
 
 def _age_at_reference(dob):
@@ -173,3 +173,30 @@ def test_no_contradictions_inside_profile():
         if p["age"] < 18:
             assert p.get("vehicleType") in (None, "none")
             assert p.get("vehicleRegistration") is None
+
+
+def test_children_have_no_phone_email_or_smartphone():
+    rows = generate(count=150, seed=31, constraints={"ageRange": {"min": 3, "max": 5}})
+    for p in rows:
+        assert p["phoneNumber"] == ""
+        assert p["email"] == ""
+        assert p["hasSmartphone"] is False
+        assert p["usesSocialMedia"] is False
+
+
+def test_minors_have_no_credit_score_or_loans():
+    rows = generate(count=80, seed=32, constraints={"ageRange": {"min": 10, "max": 17}})
+    for p in rows:
+        assert p["householdEconomy"]["creditHistory"]["score"] == 0
+        assert p["householdEconomy"]["loans"] == []
+
+
+def test_child_enriched_has_no_loan_application():
+    enr = generate_enriched(count=1, seed=31, constraints={"ageRange": {"min": 3, "max": 5}},
+                             include_outcomes=True, narrative_types=["loan_application"])[0]
+    assert enr["outcomes"]["credit"]["creditScore"] == 0
+    assert enr["outcomes"]["credit"]["loanApprovalProbability"] == 0
+    assert not enr["outcomes"]["credit"].get("approvedLoanAmountINR")
+    doc = enr["narratives"][0]
+    assert "minor" in doc["content"]
+    assert "APPLICATION FORM" not in doc["content"]

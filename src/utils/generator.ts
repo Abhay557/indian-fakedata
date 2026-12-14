@@ -232,8 +232,12 @@ function generateSingleProfile(
   const aadhaarNumber = generateAadhaar(rng);
   const panNumber = socio.age >= 18 ? generatePAN(lastName, rng) : '';
   const voterIdNumber = socio.age >= 18 ? generateVoterID(path.stateId, rng) : '';
-  const phoneNumber = generatePhoneNumber(path.stateId, rng);
-  const email = generateEmail(firstName, lastName, rng);
+  // 13 se chhote bacche ke apne phone/email nahi hote (draws phir bhi
+  // lete hain taaki baaki stream ki positions na badlein).
+  const generatedPhoneNumber = generatePhoneNumber(path.stateId, rng);
+  const phoneNumber = socio.age >= 13 ? generatedPhoneNumber : '';
+  const generatedEmail = generateEmail(firstName, lastName, rng);
+  const email = socio.age >= 13 ? generatedEmail : '';
 
   // ── Step 6: Location ──────────────────────────────────
   const district = selectDistrict(db, path.stateId, rng);

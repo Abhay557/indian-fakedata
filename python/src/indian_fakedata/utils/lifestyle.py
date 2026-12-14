@@ -269,6 +269,9 @@ def generate_digital_access(age, education, income, area_type, rng):
 
     has_internet = bernoulli_sample(internet_prob, rng)
     has_smartphone = bernoulli_sample(0.85, rng) if has_internet else bernoulli_sample(0.15, rng)
+    # 13 se chhota baccha apne naam pe smartphone nahi rakhta.
+    if age < 13:
+        has_smartphone = False
     uses_social_media = bernoulli_sample(0.70, rng) if (has_smartphone and age >= 13) else False
 
     return {

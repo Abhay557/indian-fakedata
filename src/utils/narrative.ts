@@ -121,6 +121,26 @@ function generateLoanApplication(
   profile: DemographicProfile,
   outcomes: SimulatedOutcomes
 ): NarrativeDocument {
+  // Bacche ka loan application nahi banta — ineligibility note do.
+  if (profile.age < 18) {
+    const content = `
+PERSONAL LOAN APPLICATION
+─────────────────────────
+Not eligible: applicant is a minor (age ${profile.age}).
+A minor cannot apply for a loan, so no application form is generated.
+`.trim();
+    return {
+      type: 'loan_application',
+      language: 'english',
+      content,
+      metadata: {
+        wordCount: countWords(content),
+        entities: [],
+        sensitiveFields: [],
+        profileId: profile.id,
+      },
+    };
+  }
   const loanAmt = outcomes.credit.approvedLoanAmountINR
     ? formatIncome(outcomes.credit.approvedLoanAmountINR)
     : formatIncome(profile.annualIncomeINR * 2);

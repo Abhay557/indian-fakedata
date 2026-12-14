@@ -79,8 +79,12 @@ def test_outcome_values_stay_within_limits():
         result = _simulate(profile, 0.3)
 
         credit = result["credit"]
-        assert 300 <= credit["creditScore"] <= 900
-        assert 0.02 <= credit["loanApprovalProbability"] <= 0.97
+        if profile["age"] < 18:  # minors: 0 = no credit history
+            assert credit["creditScore"] == 0
+            assert credit["loanApprovalProbability"] == 0
+        else:
+            assert 300 <= credit["creditScore"] <= 900
+            assert 0.02 <= credit["loanApprovalProbability"] <= 0.97
 
         health = result["health"]
         assert 0 <= health["healthRiskScore"] <= 100
@@ -96,6 +100,9 @@ def test_outcome_values_stay_within_limits():
         assert employment["employmentQuality"] in (
             "formal_high", "formal_mid", "formal_low",
             "informal", "underemployed", "unemployed")
-        assert 3000 <= employment["expectedMonthlyWageINR"] <= 500000
+        if profile["age"] < 18:
+            assert employment["expectedMonthlyWageINR"] == 0
+        else:
+            assert 3000 <= employment["expectedMonthlyWageINR"] <= 500000
         assert 0.5 <= employment["wageGapRatio"] <= 1.0
         assert 0 <= employment["vulnerabilityIndex"] <= 0.95

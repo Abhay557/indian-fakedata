@@ -193,7 +193,11 @@ export function generateHouseholdEconomy(
   // chronic defaulters never rise above 700.
   const floor = missed === 0 ? 695 : 300;
   const ceiling = missed >= 3 ? 700 : 900;
-  const score = Math.min(ceiling, Math.max(floor, 750 - 35 * missed + tier + incomeAdj + jitter));
+  // Naabaalig ki koi credit history nahi hoti — score 0 ka matlab hai
+  // "no history", 695 jaisa achha score bacche ko mat do.
+  const score = opts.age < 18
+    ? 0
+    : Math.min(ceiling, Math.max(floor, 750 - 35 * missed + tier + incomeAdj + jitter));
 
   return {
     monthlyBudget,
@@ -202,7 +206,7 @@ export function generateHouseholdEconomy(
       score,
       activeLoans: loans.length,
       missedPayments12m: missed,
-      oldestAccountYears: loans.length === 0
+      oldestAccountYears: loans.length === 0 || opts.age < 18
         ? 0
         : 1 + Math.floor(rng.next() * (Math.min(15, Math.max(0, opts.age - 18)) + 1)),
     },

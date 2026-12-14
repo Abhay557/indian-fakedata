@@ -431,7 +431,9 @@ export function generateDigitalAccess(
   internetProb = Math.min(0.98, Math.max(0.05, internetProb));
   
   const hasInternet = bernoulliSample(internetProb, rng);
-  const hasSmartphone = hasInternet ? bernoulliSample(0.85, rng) : bernoulliSample(0.15, rng);
+  let hasSmartphone = hasInternet ? bernoulliSample(0.85, rng) : bernoulliSample(0.15, rng);
+  // 13 se chhota baccha apne naam pe smartphone nahi rakhta.
+  if (age < 13) hasSmartphone = false;
   const usesSocialMedia = hasSmartphone && age >= 13 ? bernoulliSample(0.70, rng) : false;
   
   return { hasInternetAccess: hasInternet, hasSmartphone, usesSocialMedia };

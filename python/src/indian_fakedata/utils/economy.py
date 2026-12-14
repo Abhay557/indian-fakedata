@@ -164,7 +164,8 @@ def generate_household_economy(age, annual_income_inr, monthly_expenditure_inr,
     # chronic defaulters never rise above 700.
     floor = 695 if missed == 0 else 300
     ceiling = 700 if missed >= 3 else 900
-    score = min(ceiling, max(floor, 750 - 35 * missed + tier + income_adj + jitter))
+    # Naabaalig ki credit history nahi hoti — score 0 = no history.
+    score = 0 if age < 18 else min(ceiling, max(floor, 750 - 35 * missed + tier + income_adj + jitter))
 
     return {
         "monthlyBudget": budget,
@@ -173,7 +174,7 @@ def generate_household_economy(age, annual_income_inr, monthly_expenditure_inr,
             "score": score,
             "activeLoans": len(loans),
             "missedPayments12m": missed,
-            "oldestAccountYears": 0 if not loans else 1 + int(
+            "oldestAccountYears": 0 if (not loans or age < 18) else 1 + int(
                 rng.next() * (min(15, max(0, age - 18)) + 1)),
         },
     }

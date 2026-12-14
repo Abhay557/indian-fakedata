@@ -135,6 +135,11 @@ def simulate_credit_outcome(profile, bias_level, rng):
     approval_prob = clamp(approval_prob - approval_bias_penalty, 0.02, 0.97)
     audit_trail["credit_approval_bias_penalty"] = approval_bias_penalty
 
+    # Naabaalig ka credit score/loan nahi hota — score 0 = no history.
+    if profile.get("age", 99) < 18:
+        final_score = 0
+        approval_prob = 0.0
+
     # -- Approved loan amount --
     loan_approved = rng.next() < approval_prob
     approved_amount = None
@@ -147,6 +152,8 @@ def simulate_credit_outcome(profile, bias_level, rng):
         )
 
     reason_codes = []
+    if profile.get("age", 99) < 18:
+        reason_codes.append("MINOR_NO_CREDIT_HISTORY")
     if final_score < 600:
         reason_codes.append("LOW_CREDIT_SCORE")
     if income_val < 120000:
@@ -353,13 +360,17 @@ def simulate_employment_outcome(profile, bias_level, rng):
     g_noise = (expected_wage * 0.1) * math.sqrt(-2.0 * math.log(u1)) * math.cos(2.0 * math.pi * u2)
 
     expected_wage = clamp(int(round(expected_wage + g_noise)), 3000, 500000)
+    if profile.get("age", 99) < 18:
+        expected_wage = 0
 
     # Employment quality
     emp_sec = profile.get("employmentSector", "informal")
     occ = profile.get("occupation", "other_worker")
     age = profile.get("age", 30)
 
-    if emp_sec == "government":
+    if age < 18:
+        quality = "unemployed"
+    elif emp_sec == "government":
         quality = "formal_high"
     elif emp_sec == "private" and income_val > 400000:
         quality = "formal_mid"

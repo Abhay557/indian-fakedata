@@ -127,8 +127,11 @@ def _generate_single_profile(db, constraints, rng, include_probability_metrics):
     aadhaar = generate_aadhaar(rng)
     pan = generate_pan(last_name, rng) if socio["age"] >= 18 else ""
     voter_id = generate_voter_id(path["stateId"], rng) if socio["age"] >= 18 else ""
-    phone = generate_phone_number(path["stateId"], rng)
-    email = generate_email(first_name, last_name, rng)
+    # 13 se chhote bacche ke apne phone/email nahi hote.
+    generated_phone = generate_phone_number(path["stateId"], rng)
+    phone = generated_phone if socio["age"] >= 13 else ""
+    generated_email = generate_email(first_name, last_name, rng)
+    email = generated_email if socio["age"] >= 13 else ""
 
     # Step 6: Location
     district = select_district(db, path["stateId"], rng)

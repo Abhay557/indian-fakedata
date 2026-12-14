@@ -104,6 +104,25 @@ def extract_entities(content: str, profile: dict) -> list:
     return list(dict.fromkeys(entities))
 
 def generate_loan_application(profile, outcomes):
+    # Bacche ka loan application nahi banta — ineligibility note do.
+    if profile.get("age", 99) < 18:
+        content = (
+            "PERSONAL LOAN APPLICATION\n"
+            "─────────────────────────\n"
+            f"Not eligible: applicant is a minor (age {profile.get('age')}).\n"
+            "A minor cannot apply for a loan, so no application form is generated."
+        )
+        return {
+            "type": "loan_application",
+            "language": "english",
+            "content": content,
+            "metadata": {
+                "wordCount": len(content.split()),
+                "entities": [],
+                "sensitiveFields": [],
+                "profileId": profile.get("id", ""),
+            },
+        }
     credit = outcomes.get("credit", {})
     employment = outcomes.get("employment", {})
     

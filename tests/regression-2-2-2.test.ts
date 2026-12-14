@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { generate, generateFamily, stripPII, REFERENCE_DATE, REFERENCE_YEAR } from '../src/index.js';
+import { generate, generateEnriched, generateFamily, stripPII, REFERENCE_DATE, REFERENCE_YEAR } from '../src/index.js';
 
 // New suite for the 2.2.2 audit fixes. Old slow/flaky suites are removed
 // at the end; this file carries the regression tests for every fix.
@@ -234,5 +234,38 @@ describe('no contradictions inside one profile', () => {
       expect(p.vehicleType ?? 'none').toBe('none');
       expect(p.vehicleRegistration).toBeUndefined();
     }
+  });
+});
+
+describe('children do not get grown-up documents', () => {
+  it('under-13 profiles have no personal phone, email or smartphone', () => {
+    const rows = generate({ count: 200, seed: 31, constraints: { ageRange: { min: 3, max: 5 } } });
+    for (const p of rows) {
+      expect(p.phoneNumber).toBe('');
+      expect(p.email).toBe('');
+      expect(p.hasSmartphone).toBe(false);
+      expect(p.usesSocialMedia).toBe(false);
+    }
+  });
+
+  it('under-18 profiles have no credit score and no loans', () => {
+    const rows = generate({ count: 100, seed: 32, constraints: { ageRange: { min: 10, max: 17 } } });
+    for (const p of rows) {
+      expect(p.householdEconomy!.creditHistory.score).toBe(0);
+      expect(p.householdEconomy!.loans).toEqual([]);
+    }
+  });
+
+  it('child enriched output has no credit score and no loan application form', () => {
+    const [enr] = generateEnriched({
+      count: 1, seed: 31, constraints: { ageRange: { min: 3, max: 5 } },
+      includeOutcomes: true, narrativeTypes: ['loan_application'],
+    });
+    expect(enr.outcomes!.credit.creditScore).toBe(0);
+    expect(enr.outcomes!.credit.loanApprovalProbability).toBe(0);
+    expect(enr.outcomes!.credit.approvedLoanAmountINR).toBeUndefined();
+    const doc = enr.narratives![0];
+    expect(doc.content).toContain('minor');
+    expect(doc.content).not.toContain('PERSONAL LOAN APPLICATION FORM');
   });
 });

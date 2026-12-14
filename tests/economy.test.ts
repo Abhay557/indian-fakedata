@@ -68,6 +68,11 @@ describe('household economy kit (v2.1.0, item 4)', () => {
     let bad = 0;
     for (const r of rows) {
       const h = r.householdEconomy!.creditHistory;
+      // Minors have no credit history (score 0 sentinel, v2.2.2).
+      if (r.age < 18) {
+        expect(h.score).toBe(0);
+        continue;
+      }
       expect(h.score).toBeGreaterThanOrEqual(300);
       expect(h.score).toBeLessThanOrEqual(900);
       if (h.missedPayments12m === 0) {

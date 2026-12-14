@@ -30,8 +30,8 @@
   "aadhaarNumber": "862050651400",
   "panNumber": "",
   "voterIdNumber": "",
-  "phoneNumber": "7518421226",
-  "email": "sangeeta533@gmail.com",
+  "phoneNumber": "",
+  "email": "",
   "nativeScript": {
     "script": "Devanagari",
     "language": "Marathi",
@@ -257,7 +257,7 @@
     },
     "loans": [],
     "creditHistory": {
-      "score": 745,
+      "score": 0,
       "activeLoans": 0,
       "missedPayments12m": 0,
       "oldestAccountYears": 0

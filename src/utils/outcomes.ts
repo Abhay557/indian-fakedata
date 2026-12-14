@@ -183,7 +183,7 @@ function simulateCreditOutcome(
   auditTrail['credit_caste_penalty'] = castePenalty;
   auditTrail['credit_religion_penalty'] = religionPenalty;
 
-  const finalScore = clamp(
+  let finalScore = clamp(
     Math.round(baseScore + castePenalty + religionPenalty + gaussianNoise(rng, 20)),
     300,
     900
@@ -206,6 +206,12 @@ function simulateCreditOutcome(
   approvalProb = clamp(approvalProb - approvalBiasPenalty, 0.02, 0.97);
   auditTrail['credit_approval_bias_penalty'] = approvalBiasPenalty;
 
+  // Naabaalig ka credit score/loan nahi hota — score 0 = no history.
+  if (profile.age < 18) {
+    finalScore = 0;
+    approvalProb = 0;
+  }
+
   // ── Approved loan amount ──
   const loanApproved = rng.next() < approvalProb;
   const approvedAmount = loanApproved
@@ -217,6 +223,7 @@ function simulateCreditOutcome(
     : undefined;
 
   const reasonCodes: string[] = [];
+  if (profile.age < 18) reasonCodes.push('MINOR_NO_CREDIT_HISTORY');
   if (finalScore < 600) reasonCodes.push('LOW_CREDIT_SCORE');
   if (profile.annualIncomeINR < 120000) reasonCodes.push('INCOME_INSUFFICIENT');
   if (!profile.householdAssets.bankingService) reasonCodes.push('NO_BANK_ACCOUNT');
@@ -386,10 +393,12 @@ function simulateEmploymentOutcome(
 
   expectedWage = Math.round(expectedWage * casteGapMultiplier * genderGapMultiplier);
   expectedWage = clamp(expectedWage + gaussianNoise(rng, expectedWage * 0.1), 3000, 500000);
+  if (profile.age < 18) expectedWage = 0;
 
   // Employment quality
   let quality: EmploymentOutcome['employmentQuality'];
-  if (profile.employmentSector === 'government') quality = 'formal_high';
+  if (profile.age < 18) quality = 'unemployed';
+  else if (profile.employmentSector === 'government') quality = 'formal_high';
   else if (profile.employmentSector === 'private' && profile.annualIncomeINR > 400000) quality = 'formal_mid';
   else if (profile.employmentSector === 'self_employed' && profile.annualIncomeINR > 200000) quality = 'formal_low';
   else if (profile.employmentSector === 'informal') quality = 'informal';
