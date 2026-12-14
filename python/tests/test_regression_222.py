@@ -1,6 +1,6 @@
 """Regression tests for the 2.2.2 audit fixes (mirrors the Node suite)."""
 
-from indian_fakedata import REFERENCE_DATE, REFERENCE_YEAR, generate
+from indian_fakedata import REFERENCE_DATE, REFERENCE_YEAR, generate, generate_family
 
 
 def _age_at_reference(dob):
@@ -63,3 +63,54 @@ def test_geo_clusters_near_own_district():
     assert len(pune) > 10
     assert all(abs(r["geo"]["latitude"] - 18.52) < 1.2 for r in pune)
     assert all(abs(r["geo"]["longitude"] - 73.856) < 1.2 for r in pune)
+
+
+def _full(p):
+    return f"{p['firstName']} {p['lastName']}"
+
+
+def test_family_members_share_head_district_and_address():
+    for seed in range(150):
+        fam = generate_family(seed=seed)
+        head = fam["head"]
+        members = [fam.get("spouse"), fam["parents"].get("father"),
+                   fam["parents"].get("mother"), *fam["children"], *fam["siblings"]]
+        for m in [x for x in members if x]:
+            assert m["district"] == head["district"]
+            assert m["pinCode"] == head["pinCode"]
+            assert m["addressLine"] == head["addressLine"]
+            assert m["geo"] == head["geo"]
+
+
+def test_family_spouses_point_at_each_other():
+    couples = 0
+    for seed in range(150):
+        fam = generate_family(seed=seed)
+        if not fam.get("spouse"):
+            continue
+        couples += 1
+        assert fam["spouse"]["spouseName"] == _full(fam["head"])
+        assert fam["head"]["spouseName"] == _full(fam["spouse"])
+    assert couples > 40
+
+
+def test_family_parents_and_children_names_match():
+    for seed in range(150):
+        fam = generate_family(seed=seed)
+        head = fam["head"]
+        father = fam["parents"].get("father")
+        mother = fam["parents"].get("mother")
+        if father:
+            assert _full(father) == head["fatherName"]
+            assert father.get("spouseName") == head["motherName"]
+        if mother:
+            assert _full(mother) == head["motherName"]
+            assert mother.get("spouseName") == head["fatherName"]
+        for child in fam["children"]:
+            if head["gender"] == "male":
+                assert child["fatherName"] == _full(head)
+            if head["gender"] == "female":
+                assert child["motherName"] == _full(head)
+        for sibling in fam["siblings"]:
+            assert sibling["fatherName"] == head["fatherName"]
+            assert sibling["motherName"] == head["motherName"]

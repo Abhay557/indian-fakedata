@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { generate, REFERENCE_DATE, REFERENCE_YEAR } from '../src/index.js';
+import { generate, generateFamily, REFERENCE_DATE, REFERENCE_YEAR } from '../src/index.js';
 
 // New suite for the 2.2.2 audit fixes. Old slow/flaky suites are removed
 // at the end; this file carries the regression tests for every fix.
@@ -86,6 +86,64 @@ describe('PIN and geo follow the district', () => {
     for (const p of vizag) {
       expect(Math.abs(p.geo.latitude - 17.69)).toBeLessThan(1.2);
       expect(Math.abs(p.geo.longitude - 83.22)).toBeLessThan(1.2);
+    }
+  });
+});
+
+describe('families link up with each other', () => {
+  const full = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;
+
+  it('every member lives in the head district with head address and PIN', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const f = generateFamily({ seed });
+      const members = [f.spouse, f.parents.father, f.parents.mother, ...f.children, ...f.siblings]
+        .filter(Boolean) as any[];
+      for (const m of members) {
+        expect(m.district).toBe(f.head.district);
+        expect(m.pinCode).toBe(f.head.pinCode);
+        expect(m.addressLine).toBe(f.head.addressLine);
+        expect(m.geo).toEqual(f.head.geo);
+      }
+    }
+  });
+
+  it('spouses point at each other by full name', () => {
+    let couples = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      const f = generateFamily({ seed });
+      if (!f.spouse) continue;
+      couples++;
+      expect(f.spouse.spouseName).toBe(full(f.head));
+      expect(f.head.spouseName).toBe(full(f.spouse));
+    }
+    expect(couples).toBeGreaterThan(50);
+  });
+
+  it('seed 1 spouse is not married to a stranger in another district', () => {
+    const f = generateFamily({ seed: 1 });
+    if (f.spouse) {
+      expect(f.spouse.spouseName).toBe(full(f.head));
+      expect(f.spouse.district).toBe(f.head.district);
+    }
+  });
+
+  it('parents cross-link and children/siblings name the right parents', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const f = generateFamily({ seed });
+      if (f.parents.father) expect(full(f.parents.father)).toBe(f.head.fatherName);
+      if (f.parents.mother) expect(full(f.parents.mother)).toBe(f.head.motherName);
+      if (f.parents.father) expect(f.parents.father.spouseName).toBe(f.head.motherName);
+      if (f.parents.mother) expect(f.parents.mother.spouseName).toBe(f.head.fatherName);
+      for (const c of f.children) {
+        if (f.head.gender === 'male') expect(c.fatherName).toBe(full(f.head));
+        if (f.head.gender === 'female') expect(c.motherName).toBe(full(f.head));
+        if (f.spouse?.gender === 'female') expect(c.motherName).toBe(full(f.spouse));
+        if (f.spouse?.gender === 'male') expect(c.fatherName).toBe(full(f.spouse));
+      }
+      for (const s of f.siblings) {
+        expect(s.fatherName).toBe(f.head.fatherName);
+        expect(s.motherName).toBe(f.head.motherName);
+      }
     }
   });
 });

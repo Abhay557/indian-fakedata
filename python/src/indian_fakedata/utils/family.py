@@ -13,10 +13,13 @@ All relatives are derived deterministically from the SAME seed, so
 generate_family(seed="011") always reproduces the same family.
 """
 
+import copy
 import math
+import re
 
 from indian_fakedata.utils.generator import generate
 from indian_fakedata.core.sampler import create_rng, normalize_seed
+from indian_fakedata.utils.transliterate import transliterate, script_for_language
 
 
 def _role_seed(base, role, index=0):
@@ -32,6 +35,72 @@ def _role_seed(base, role, index=0):
 
 def _clamp(v, lo, hi):
     return max(lo, min(hi, v))
+
+
+def _full_name(p):
+    return f"{p['firstName']} {p['lastName']}"
+
+
+def _refresh_native(member):
+    script = script_for_language(member["motherTongue"])
+    member["nativeScript"] = {
+        "script": script,
+        "language": member["motherTongue"],
+        "firstName": transliterate(member["firstName"], script),
+        "lastName": transliterate(member["lastName"], script),
+        "district": transliterate(member["district"], script),
+        "addressLine": transliterate(member["addressLine"], script),
+    }
+
+
+def _set_member_name(member, first, last):
+    """Naam badalne ke baad email/PAN/UPI/native script bhi sahi karo."""
+    old_first = member.get("firstName") or ""
+    member["firstName"] = first
+    member["lastName"] = last
+    if member.get("email"):
+        domain = member["email"].split("@", 1)[-1] if "@" in member["email"] else "gmail.com"
+        clean = lambda s: re.sub(r"[^a-z]", "", s.lower()) or "user"
+        member["email"] = f"{clean(first)}.{clean(last)}@{domain}"
+    pan = member.get("panNumber") or ""
+    if len(pan) == 10:
+        member["panNumber"] = pan[:4] + (last[:1].upper() or "A") + pan[5:]
+    upi = member.get("upiId") or ""
+    if upi and old_first and upi.lower().startswith(old_first.lower()):
+        member["upiId"] = first.lower() + upi[len(old_first):]
+    _refresh_native(member)
+
+
+def _align_to_head(member, head):
+    """Member ko head ke ghar/district me lao (same household)."""
+    for field in ("state", "stateCode", "district", "areaType", "addressLine",
+                  "locality", "pinCode", "householdSize", "rationCardType",
+                  "motherTongue", "isMigrant", "migrationOriginState"):
+        member[field] = head.get(field)
+    member["geo"] = dict(head.get("geo") or {})
+    member["householdAssets"] = copy.deepcopy(head.get("householdAssets") or {})
+    if (member.get("secondLanguage") or "").lower() == (head.get("motherTongue") or "").lower():
+        member["secondLanguage"] = None
+    if member.get("employmentTimeline"):
+        member["employmentTimeline"] = [
+            {**s, "location": head["district"]} for s in member["employmentTimeline"]
+        ]
+    if member.get("lifeEvents"):
+        born_detail = (
+            f"Born in {head.get('migrationOriginState')}."
+            if head.get("isMigrant") and head.get("migrationOriginState")
+            else f"Born in {head['district']}."
+        )
+        events = []
+        for e in member["lifeEvents"]:
+            e = dict(e)
+            if e.get("event") == "born":
+                e["detail"] = born_detail
+            elif e.get("event") == "migrated" and head.get("migrationOriginState"):
+                e["detail"] = f"Migrated from {head['migrationOriginState']} to {head['state']}."
+            events.append(e)
+        member["lifeEvents"] = events
+    _refresh_native(member)
 
 
 def generate_family(seed=None, constraints=None, max_siblings=2,
@@ -78,8 +147,14 @@ def generate_family(seed=None, constraints=None, max_siblings=2,
         )[0]
         spouse_tokens = (head.get("spouseName") or "").split()
         if spouse_tokens:
-            spouse["firstName"] = spouse_tokens[0]
-            spouse["lastName"] = " ".join(spouse_tokens[1:]) or head_surname
+            _set_member_name(spouse, spouse_tokens[0], " ".join(spouse_tokens[1:]) or head_surname)
+        spouse["spouseName"] = _full_name(head)
+        if spouse.get("lifeEvents"):
+            spouse["lifeEvents"] = [
+                {**e, "detail": f"Married {_full_name(head)}."} if e.get("event") == "married" else e
+                for e in spouse["lifeEvents"]
+            ]
+        _align_to_head(spouse, head)
         family["spouse"] = spouse
 
     # ── Parents ───────────────────────────────────────────────
@@ -100,8 +175,8 @@ def generate_family(seed=None, constraints=None, max_siblings=2,
         include_probability_metrics=include_probability_metrics,
     )[0]
     if father_tokens:
-        father["firstName"] = father_tokens[0]
-        father["lastName"] = " ".join(father_tokens[1:]) or head_surname
+        _set_member_name(father, father_tokens[0], " ".join(father_tokens[1:]) or head_surname)
+    _align_to_head(father, head)
     family["parents"]["father"] = father
 
     mother = generate(
@@ -114,8 +189,8 @@ def generate_family(seed=None, constraints=None, max_siblings=2,
         include_probability_metrics=include_probability_metrics,
     )[0]
     if mother_tokens:
-        mother["firstName"] = mother_tokens[0]
-        mother["lastName"] = " ".join(mother_tokens[1:]) or head_surname
+        _set_member_name(mother, mother_tokens[0], " ".join(mother_tokens[1:]) or head_surname)
+    _align_to_head(mother, head)
     family["parents"]["mother"] = mother
 
     if head.get("fatherName"):
@@ -149,11 +224,18 @@ def generate_family(seed=None, constraints=None, max_siblings=2,
             },
             include_probability_metrics=include_probability_metrics,
         )[0]
-        child["lastName"] = head_surname
+        _set_member_name(child, child["firstName"], head_surname)
         if head["gender"] == "female":
-            child["motherName"] = f"{head['firstName']} {head['lastName']}"
+            child["motherName"] = _full_name(head)
         else:
-            child["fatherName"] = f"{head['firstName']} {head['lastName']}"
+            child["fatherName"] = _full_name(head)
+        spouse = family.get("spouse")
+        if spouse:
+            if spouse["gender"] == "female":
+                child["motherName"] = _full_name(spouse)
+            elif spouse["gender"] == "male":
+                child["fatherName"] = _full_name(spouse)
+        _align_to_head(child, head)
         family["children"].append(child)
 
     # ── Siblings ──────────────────────────────────────────────
@@ -170,11 +252,12 @@ def generate_family(seed=None, constraints=None, max_siblings=2,
             },
             include_probability_metrics=include_probability_metrics,
         )[0]
-        sibling["lastName"] = head_surname
+        _set_member_name(sibling, sibling["firstName"], head_surname)
         if head.get("fatherName"):
             sibling["fatherName"] = head["fatherName"]
         if head.get("motherName"):
             sibling["motherName"] = head["motherName"]
+        _align_to_head(sibling, head)
         family["siblings"].append(sibling)
 
     return family

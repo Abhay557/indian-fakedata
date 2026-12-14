@@ -17,6 +17,7 @@
 
 import { generate } from './generator.js';
 import { createRNG, normalizeSeed } from '../core/sampler.js';
+import { transliterate, scriptForLanguage } from './transliterate.js';
 import type {
   DemographicProfile,
   GenerationConstraints,
@@ -70,6 +71,87 @@ function roleSeed(base: number, role: string, index = 0): number {
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
+}
+
+function fullName(p: DemographicProfile): string {
+  return `${p.firstName} ${p.lastName}`;
+}
+
+/**
+ * Naam badalne ke baad usse jude hue saare fields bhi sahi karo —
+ * email, PAN ka surname letter, native script aur UPI. Pehle sirf
+ * firstName/lastName badalte the, baaki purane naam pe hi rehte the.
+ */
+function setMemberName(member: DemographicProfile, first: string, last: string): void {
+  const oldFirst = member.firstName;
+  member.firstName = first;
+  member.lastName = last;
+  if (member.email) {
+    const domain = member.email.split('@')[1] || 'gmail.com';
+    const clean = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '') || 'user';
+    member.email = `${clean(first)}.${clean(last)}@${domain}`;
+  }
+  if (member.panNumber && member.panNumber.length === 10) {
+    member.panNumber = member.panNumber.slice(0, 4) + (last.charAt(0) || 'A').toUpperCase() + member.panNumber.slice(5);
+  }
+  if (member.upiId && oldFirst && member.upiId.toLowerCase().startsWith(oldFirst.toLowerCase())) {
+    member.upiId = first.toLowerCase() + member.upiId.slice(oldFirst.length);
+  }
+  refreshNativeScript(member);
+}
+
+function refreshNativeScript(member: DemographicProfile): void {
+  const script = scriptForLanguage(member.motherTongue);
+  member.nativeScript = {
+    script,
+    language: member.motherTongue,
+    firstName: transliterate(member.firstName, script),
+    lastName: transliterate(member.lastName, script),
+    district: transliterate(member.district, script),
+    addressLine: transliterate(member.addressLine, script),
+  };
+}
+
+/**
+ * Family member ko head ke saath ek hi ghar me lao: same district,
+ * address, PIN, geo, household size/assets, mother tongue aur
+ * migration history. Pehle har relative apne alag district me rehta
+ * tha, isliye aadhe se zyada families split dikhti thi.
+ */
+function alignToHead(member: DemographicProfile, head: DemographicProfile): void {
+  member.state = head.state;
+  member.stateCode = head.stateCode;
+  member.district = head.district;
+  member.areaType = head.areaType;
+  member.addressLine = head.addressLine;
+  member.locality = head.locality;
+  member.pinCode = head.pinCode;
+  member.geo = { ...head.geo };
+  member.householdSize = head.householdSize;
+  member.householdAssets = JSON.parse(JSON.stringify(head.householdAssets));
+  member.rationCardType = head.rationCardType;
+  member.motherTongue = head.motherTongue;
+  if (member.secondLanguage?.toLowerCase() === head.motherTongue.toLowerCase()) {
+    member.secondLanguage = undefined;
+  }
+  member.isMigrant = head.isMigrant;
+  member.migrationOriginState = head.migrationOriginState;
+  if (member.employmentTimeline) {
+    member.employmentTimeline = member.employmentTimeline.map(s => ({ ...s, location: head.district }));
+  }
+  if (member.lifeEvents) {
+    const bornDetail = head.isMigrant && head.migrationOriginState
+      ? `Born in ${head.migrationOriginState}.`
+      : `Born in ${head.district}.`;
+    member.lifeEvents = member.lifeEvents.map(e => {
+      if (e.event === 'born') return { ...e, detail: bornDetail };
+      if (e.event === 'migrated' && head.migrationOriginState) {
+        return { ...e, detail: `Migrated from ${head.migrationOriginState} to ${head.state}.` };
+      }
+      return e;
+    });
+  }
+  refreshNativeScript(member);
 }
 
 /**
@@ -126,12 +208,19 @@ export function generateFamily(options: FamilyOptions = {}): FamilyUnit {
       dataDir: options.dataDir
     })[0];
 
-    // Reconcile names so spouse matches head.spouseName exactly
+    // Reconcile names so spouse matches head.spouseName exactly, aur
+    // spouse ka apna spouseName head pe wapas point kare — pehle spouse
+    // kisi aur "Vikash" se married dikhta tha.
     const spouseTokens = head.spouseName?.split(' ') ?? [];
     if (spouseTokens.length > 0) {
-      spouse.firstName = spouseTokens[0];
-      spouse.lastName = spouseTokens.slice(1).join(' ') || headSurname;
+      setMemberName(spouse, spouseTokens[0], spouseTokens.slice(1).join(' ') || headSurname);
     }
+    spouse.spouseName = fullName(head);
+    if (spouse.lifeEvents) {
+      spouse.lifeEvents = spouse.lifeEvents.map(e =>
+        e.event === 'married' ? { ...e, detail: `Married ${fullName(head)}.` } : e);
+    }
+    alignToHead(spouse, head);
     family.spouse = spouse;
   }
 
@@ -157,9 +246,9 @@ export function generateFamily(options: FamilyOptions = {}): FamilyUnit {
     dataDir: options.dataDir
   })[0];
   if (fatherTokens.length > 0) {
-    father.firstName = fatherTokens[0];
-    father.lastName = fatherTokens.slice(1).join(' ') || headSurname;
+    setMemberName(father, fatherTokens[0], fatherTokens.slice(1).join(' ') || headSurname);
   }
+  alignToHead(father, head);
   family.parents.father = father;
 
   const mother = generate({
@@ -175,9 +264,9 @@ export function generateFamily(options: FamilyOptions = {}): FamilyUnit {
   })[0];
   if (motherTokens.length > 0) {
     // head.motherName uses the mother's (maiden) surname — keep it
-    mother.firstName = motherTokens[0];
-    mother.lastName = motherTokens.slice(1).join(' ') || headSurname;
+    setMemberName(mother, motherTokens[0], motherTokens.slice(1).join(' ') || headSurname);
   }
+  alignToHead(mother, head);
   family.parents.mother = mother;
 
   // Cross-link parents' spouse names
@@ -208,9 +297,14 @@ export function generateFamily(options: FamilyOptions = {}): FamilyUnit {
       includeProbabilityMetrics: options.includeProbabilityMetrics,
       dataDir: options.dataDir
     })[0];
-    child.lastName = headSurname;
-    if (head.gender === 'female') child.motherName = `${head.firstName} ${head.lastName}`;
-    if (head.gender === 'male') child.fatherName = `${head.firstName} ${head.lastName}`;
+    setMemberName(child, child.firstName, headSurname);
+    if (head.gender === 'female') child.motherName = fullName(head);
+    if (head.gender === 'male') child.fatherName = fullName(head);
+    if (family.spouse) {
+      if (family.spouse.gender === 'female') child.motherName = fullName(family.spouse);
+      if (family.spouse.gender === 'male') child.fatherName = fullName(family.spouse);
+    }
+    alignToHead(child, head);
     family.children.push(child);
   }
 
@@ -230,9 +324,10 @@ export function generateFamily(options: FamilyOptions = {}): FamilyUnit {
       includeProbabilityMetrics: options.includeProbabilityMetrics,
       dataDir: options.dataDir
     })[0];
-    sibling.lastName = headSurname;
+    setMemberName(sibling, sibling.firstName, headSurname);
     if (head.fatherName) sibling.fatherName = head.fatherName;
     if (head.motherName) sibling.motherName = head.motherName;
+    alignToHead(sibling, head);
     family.siblings.push(sibling);
   }
 
