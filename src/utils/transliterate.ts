@@ -300,6 +300,19 @@ function needsHalant(c1: string, c2: string): boolean {
   return false;
 }
 
+/**
+ * Ek hi vowel 'a' wala ek-syllable shabd (Das, Ram, Lal, Nath) — Hindi me
+ * iska 'a' hamesha lamba hota hai: दास, राम, लाल, नाथ. Pehle ye दस/रम
+ * ban jata tha. Pant jaise cluster-ending shabd (पंत) short hi rehte hain.
+ */
+function isSingleLongA(run: string): boolean {
+  const m = /^[^aeiou]*a([^aeiou]+)$/.exec(run);
+  if (!m) return false;
+  const tail = m[1];
+  return tail.length === 1 ||
+    ['kh', 'gh', 'chh', 'jh', 'th', 'dh', 'ph', 'bh', 'sh'].includes(tail);
+}
+
 /** Transliterate one lowercase letter-run into a script table. */
 function transliterateRun(run: string, t: ScriptTable): string {
   let out = '';
@@ -376,7 +389,7 @@ function transliterateRun(run: string, t: ScriptTable): string {
       if (atStart()) {
         out += t.vowels[vk] ?? vk;
       } else if (vk === 'a') {
-        if (isFinalV) out += t.signs['aa'] ?? '';
+        if (isFinalV || isSingleLongA(run)) out += t.signs['aa'] ?? '';
       } else if (vk === 'ai' && isFinalV) {
         out += t.signs['ee'] ?? '';
       } else if (vk === 'i' && isFinalV) {

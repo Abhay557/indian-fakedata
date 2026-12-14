@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { generate, generateEnriched, generateFamily, stripPII, validateProfile, REFERENCE_DATE, REFERENCE_YEAR } from '../src/index.js';
+import { generate, generateEnriched, generateFamily, stripPII, transliterate, validateProfile, REFERENCE_DATE, REFERENCE_YEAR } from '../src/index.js';
 
 // New suite for the 2.2.2 audit fixes. Old slow/flaky suites are removed
 // at the end; this file carries the regression tests for every fix.
@@ -379,5 +379,19 @@ describe('names are not titles and Rahul is not a girl name', () => {
       expect(honorifics.has(p.motherName.split(' ')[0].toLowerCase())).toBe(false);
       if (p.spouseName) expect(honorifics.has(p.spouseName.split(' ')[0].toLowerCase())).toBe(false);
     }
+  });
+});
+
+describe('native script single-syllable names spell right', () => {
+  it('Das is दास not दस, Ram is राम, Lal is लाल', () => {
+    expect(transliterate('Das', 'Devanagari')).toBe('दास');
+    expect(transliterate('Ram', 'Devanagari')).toBe('राम');
+    expect(transliterate('Lal', 'Devanagari')).toBe('लाल');
+    expect(transliterate('Nath', 'Devanagari')).toBe('नाथ');
+  });
+
+  it('short-a names with clusters stay short (Pant पंत)', () => {
+    expect(transliterate('Pant', 'Devanagari')).toBe('पंत');
+    expect(transliterate('Kumar', 'Devanagari')).toBe('कुमर');
   });
 });

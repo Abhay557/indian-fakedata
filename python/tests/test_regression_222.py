@@ -284,3 +284,12 @@ def test_no_female_rahul_and_no_honorific_first_names():
         assert p["motherName"].split()[0].lower() not in honorifics
         if p.get("spouseName"):
             assert p["spouseName"].split()[0].lower() not in honorifics
+
+
+def test_native_script_single_syllable_long_a():
+    from indian_fakedata import transliterate
+    assert transliterate("Das", "Devanagari") == "दास"
+    assert transliterate("Ram", "Devanagari") == "राम"
+    assert transliterate("Lal", "Devanagari") == "लाल"
+    assert transliterate("Nath", "Devanagari") == "नाथ"
+    assert transliterate("Pant", "Devanagari") == "पंत"

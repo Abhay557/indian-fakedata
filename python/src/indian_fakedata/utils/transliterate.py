@@ -334,12 +334,18 @@ def _transliterate_run(run, t):
         vk = _vowel_key(run, i)
         if vk:
             # Final -a/-ai/-i in Hindi names are conventionally long
-            # (Pushpa, Mumbai, Rani). Medial stays short.
+            # (Pushpa, Mumbai, Rani). Medial stays short, except
+            # one-syllable words whose only vowel is a single a
+            # (Das -> दास, Ram -> राम, Lal -> लाल; Pant stays पंत).
             is_final = i + len(vk) == n
             if at_start():
                 out.append(t["vowels"].get(vk, vk))
             elif vk == "a":
-                if is_final:
+                _m = re.match(r"^[^aeiou]*a([^aeiou]+)$", run)
+                _single_a = bool(_m) and (
+                    len(_m.group(1)) == 1
+                    or _m.group(1) in ("kh", "gh", "chh", "jh", "th", "dh", "ph", "bh", "sh"))
+                if is_final or _single_a:
                     out.append(t["signs"].get("aa", ""))
             elif vk == "ai" and is_final:
                 out.append(t["signs"].get("ee", ""))
