@@ -363,6 +363,34 @@ export function resolveSocioeconomicLayers(
   // ── Age (sampled FIRST — everything else depends on it) ──
   const ageLo = constraints.ageRange?.min ?? 0;
   const ageHi = constraints.ageRange?.max ?? 100;
+
+  // Impossible constraints pe seedha error do — pehle 8 saal ke bacche ko
+  // graduate ya married baccha bana ke return kar dete the.
+  const legalMarriageAge = path.gender === 'male' ? 21 : 18;
+  const everMarriedConstraint = constraints.maritalStatus !== undefined &&
+    constraints.maritalStatus !== 'never_married';
+  if (constraints.education) {
+    const need = minAgeForEducation(constraints.education);
+    if (ageHi < need) {
+      throw new Error(
+        `Constraint error: education "${constraints.education}" needs age at least ${need}, but ageRange max is ${ageHi}`
+      );
+    }
+  }
+  if (constraints.occupation) {
+    const need = minAgeForOccupation(constraints.occupation);
+    if (ageHi < need) {
+      throw new Error(
+        `Constraint error: occupation "${constraints.occupation}" needs age at least ${need}, but ageRange max is ${ageHi}`
+      );
+    }
+  }
+  if (everMarriedConstraint && ageHi < legalMarriageAge) {
+    throw new Error(
+      `Constraint error: maritalStatus "${constraints.maritalStatus}" needs age at least ${legalMarriageAge}, but ageRange max is ${ageHi}`
+    );
+  }
+
   let age: number = ageSample(rng, ageLo, ageHi);
 
   // ── Education (with age mask) ─────────────────────────
@@ -410,12 +438,13 @@ export function resolveSocioeconomicLayers(
   // by the age-plausibility masks. Re-draw age until it fits the constraint
   // (or the allowed range makes the constraint impossible, in which case the
   // age is pinned to the minimum that could satisfy it).
-  if (constraints.education || constraints.occupation) {
+  if (constraints.education || constraints.occupation || everMarriedConstraint) {
     const edu = constraints.education as EducationLevel | undefined;
     const occ = constraints.occupation as OccupationalSector | undefined;
     const fits = (a: number) =>
       (!edu || applyAgeEducationMask(a, edu) === edu) &&
-      (!occ || applyAgeOccupationMask(a, occ) === occ);
+      (!occ || applyAgeOccupationMask(a, occ) === occ) &&
+      (!everMarriedConstraint || a >= legalMarriageAge);
 
     for (let i = 0; i < 50 && !fits(age); i++) {
       age = ageSample(rng, ageLo, ageHi);
@@ -423,7 +452,8 @@ export function resolveSocioeconomicLayers(
     if (!fits(age)) {
       const minNeeded = Math.max(
         edu ? minAgeForEducation(edu) : 0,
-        occ ? minAgeForOccupation(occ) : 0
+        occ ? minAgeForOccupation(occ) : 0,
+        everMarriedConstraint ? legalMarriageAge : 0
       );
       age = Math.min(ageHi, Math.max(ageLo, minNeeded));
     }

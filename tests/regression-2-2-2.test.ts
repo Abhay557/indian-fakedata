@@ -269,3 +269,39 @@ describe('children do not get grown-up documents', () => {
     expect(doc.content).not.toContain('PERSONAL LOAN APPLICATION FORM');
   });
 });
+
+describe('impossible constraints throw instead of returning nonsense', () => {
+  it('married child constraint throws', () => {
+    expect(() => generate({
+      count: 5, seed: 99,
+      constraints: { ageRange: { min: 0, max: 8 }, maritalStatus: 'married' },
+    })).toThrow(/maritalStatus/);
+  });
+
+  it('8-year-old graduate constraint throws', () => {
+    expect(() => generate({
+      count: 5, seed: 99,
+      constraints: { ageRange: { min: 8, max: 8 }, education: 'graduate' },
+    })).toThrow(/education/);
+  });
+
+  it('child cultivator constraint throws', () => {
+    expect(() => generate({
+      count: 5, seed: 99,
+      constraints: { ageRange: { min: 10, max: 12 }, occupation: 'cultivator' },
+    })).toThrow(/occupation/);
+  });
+
+  it('possible constraints still work: married without ageRange is an adult', () => {
+    const rows = generate({ count: 50, seed: 7, constraints: { maritalStatus: 'married', gender: 'male' } });
+    for (const p of rows) {
+      expect(p.maritalStatus).toBe('married');
+      expect(p.age).toBeGreaterThanOrEqual(21);
+    }
+    const grads = generate({ count: 20, seed: 7, constraints: { education: 'graduate' } });
+    for (const p of grads) {
+      expect(p.education).toBe('graduate');
+      expect(p.age).toBeGreaterThanOrEqual(18);
+    }
+  });
+});

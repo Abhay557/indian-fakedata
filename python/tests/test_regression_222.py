@@ -200,3 +200,32 @@ def test_child_enriched_has_no_loan_application():
     doc = enr["narratives"][0]
     assert "minor" in doc["content"]
     assert "APPLICATION FORM" not in doc["content"]
+
+
+def test_married_child_constraint_throws():
+    import pytest
+    with pytest.raises(ValueError, match="maritalStatus"):
+        generate(count=5, seed=99,
+                 constraints={"ageRange": {"min": 0, "max": 8}, "maritalStatus": "married"})
+
+
+def test_child_graduate_constraint_throws():
+    import pytest
+    with pytest.raises(ValueError, match="education"):
+        generate(count=5, seed=99,
+                 constraints={"ageRange": {"min": 8, "max": 8}, "education": "graduate"})
+
+
+def test_child_cultivator_constraint_throws():
+    import pytest
+    with pytest.raises(ValueError, match="occupation"):
+        generate(count=5, seed=99,
+                 constraints={"ageRange": {"min": 10, "max": 12}, "occupation": "cultivator"})
+
+
+def test_married_without_age_range_is_adult():
+    rows = generate(count=30, seed=7,
+                    constraints={"maritalStatus": "married", "gender": "male"})
+    assert all(r["age"] >= 21 for r in rows)
+    grads = generate(count=15, seed=7, constraints={"education": "graduate"})
+    assert all(r["education"] == "graduate" and r["age"] >= 18 for r in grads)

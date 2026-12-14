@@ -561,6 +561,31 @@ def resolve_socioeconomic_layers(db, path, constraints, rng):
     constraint_age_range = constraints.get("ageRange")
     age_lo = constraint_age_range.get("min", 0) if constraint_age_range else 0
     age_hi = constraint_age_range.get("max", 100) if constraint_age_range else 100
+
+    # Impossible constraints pe seedha error do (8-year-old graduate,
+    # married baccha) — pehle aise profiles bana ke return kar dete the.
+    legal_marriage_age = 21 if path["gender"] == "male" else 18
+    _marital_constraint = constraints.get("maritalStatus")
+    ever_married_constraint = (
+        _marital_constraint is not None and _marital_constraint != "never_married"
+    )
+    if constraints.get("education"):
+        need = _min_age_for_education(constraints["education"])
+        if age_hi < need:
+            raise ValueError(
+                f'Constraint error: education "{constraints["education"]}" needs '
+                f"age at least {need}, but ageRange max is {age_hi}")
+    if constraints.get("occupation"):
+        need = _min_age_for_occupation(constraints["occupation"])
+        if age_hi < need:
+            raise ValueError(
+                f'Constraint error: occupation "{constraints["occupation"]}" needs '
+                f"age at least {need}, but ageRange max is {age_hi}")
+    if ever_married_constraint and age_hi < legal_marriage_age:
+        raise ValueError(
+            f'Constraint error: maritalStatus "{_marital_constraint}" needs '
+            f"age at least {legal_marriage_age}, but ageRange max is {age_hi}")
+
     age = age_sample(rng, age_lo, age_hi)
 
     # -- Education (with age mask) --
@@ -601,11 +626,12 @@ def resolve_socioeconomic_layers(db, path, constraints, rng):
     # A hard education/occupation constraint must not be silently masked away
     # by the age-plausibility masks. Re-draw age until it fits the constraint
     # (or pin the age to the minimum that could satisfy it).
-    if constraint_edu or constraint_occ:
+    if constraint_edu or constraint_occ or ever_married_constraint:
         def fits(a):
             return (
                 (not constraint_edu or _apply_age_education_mask(a, constraint_edu) == constraint_edu)
                 and (not constraint_occ or _apply_age_occupation_mask(a, constraint_occ) == constraint_occ)
+                and (not ever_married_constraint or a >= legal_marriage_age)
             )
 
         for _ in range(50):
@@ -618,6 +644,8 @@ def resolve_socioeconomic_layers(db, path, constraints, rng):
                 min_needed = max(min_needed, _min_age_for_education(constraint_edu))
             if constraint_occ:
                 min_needed = max(min_needed, _min_age_for_occupation(constraint_occ))
+            if ever_married_constraint:
+                min_needed = max(min_needed, legal_marriage_age)
             age = min(age_hi, max(age_lo, min_needed))
 
         # Apply masks only when NOT constrained, so constraints always win.
