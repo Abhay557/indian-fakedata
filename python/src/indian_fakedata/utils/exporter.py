@@ -170,6 +170,42 @@ def pick_record_fields(record, fields):
     return out
 
 
+def collect_record_paths(record, prefix=""):
+    """All dot-paths present in a record (does not descend into lists)."""
+    out = set()
+    if not isinstance(record, dict):
+        return out
+    for k, v in record.items():
+        path = f"{prefix}.{k}" if prefix else k
+        out.add(path)
+        if isinstance(v, dict):
+            out.update(collect_record_paths(v, path))
+    return out
+
+
+#: Optional fields that may be absent on a probe record.
+OPTIONAL_FIELD_PATHS = {
+    "spouseName", "vehicleRegistration", "vehicleType", "upiId",
+    "secondLanguage", "migrationOriginState",
+    "educationDetails.fieldOfStudy", "educationDetails.qualificationYear",
+    "educationDetails.competitiveExamPercentile", "appearance.facialHair",
+    "profile.spouseName", "profile.vehicleRegistration", "profile.vehicleType",
+    "profile.upiId", "profile.secondLanguage", "profile.migrationOriginState",
+    "profile.educationDetails.fieldOfStudy",
+    "profile.educationDetails.qualificationYear",
+    "profile.educationDetails.competitiveExamPercentile",
+    "profile.appearance.facialHair",
+    "head.spouseName", "spouse", "parents.father", "parents.mother",
+}
+
+
+def find_unknown_fields(record, fields):
+    """Fields that do not exist on the record (--fields nope pehle khaali
+    {} print kar deta tha bina error ke)."""
+    known = collect_record_paths(record)
+    return [f for f in fields if f not in known and f not in OPTIONAL_FIELD_PATHS]
+
+
 #: Categorical fields summarised by --stats
 STATS_FIELDS = ["religion", "state", "gender", "areaType", "education", "occupation"]
 

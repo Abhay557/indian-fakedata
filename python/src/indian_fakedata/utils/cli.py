@@ -10,7 +10,7 @@ import argparse
 import json
 
 from indian_fakedata._version import __version__
-from indian_fakedata.utils.generator import generate_stream, generate_enriched_stream
+from indian_fakedata.utils.generator import generate, generate_enriched, generate_stream, generate_enriched_stream
 from indian_fakedata.utils.exporter import _flatten_enriched, _escape_csv_value, _flatten_object
 from indian_fakedata.utils.eval import evaluate_dataset
 from indian_fakedata.utils.version_check import check_latest_version
@@ -302,6 +302,45 @@ def main():
         narrative_types = args.narrative
 
     is_enriched = include_outcomes or len(narrative_types) > 0 or include_agent_persona
+
+    # --fields validation (v2.2.2): galat field name pehle khaali {}
+    # print kar deta tha bina error ke. Probe record se pehle check karo.
+    if selected_fields:
+        from indian_fakedata.utils.exporter import find_unknown_fields
+        try:
+            probe_seed = args.seed if args.seed is not None else 7
+            if args.family:
+                from indian_fakedata.utils.family import generate_family
+                _fam = generate_family(
+                    seed=probe_seed, constraints=constraints,
+                    include_probability_metrics=include_probability_metrics)
+                probe = {"head": _fam.get("head"), "spouse": _fam.get("spouse"),
+                         "parents": _fam.get("parents"), "children": _fam.get("children"),
+                         "siblings": _fam.get("siblings")}
+            elif is_enriched:
+                probe = generate_enriched(
+                    count=1, seed=probe_seed, constraints=constraints,
+                    include_probability_metrics=include_probability_metrics,
+                    include_outcomes=include_outcomes, bias_level=bias_level,
+                    narrative_types=narrative_types or None,
+                    include_agent_persona=include_agent_persona,
+                    agent_persona_language=args.persona_lang)[0]
+            else:
+                probe = generate(
+                    count=1, seed=probe_seed, constraints=constraints,
+                    include_probability_metrics=include_probability_metrics)[0]
+            unknown_fields = find_unknown_fields(probe, selected_fields)
+            if unknown_fields:
+                print(f"Error: --fields has unknown field(s): {', '.join(unknown_fields)}",
+                      file=sys.stderr)
+                print("Use -h for usage. Valid fields look like: firstName, state, appearance.skinTone",
+                      file=sys.stderr)
+                sys.exit(1)
+        except SystemExit:
+            raise
+        except Exception as exc:
+            print(f"Error: --fields check failed: {exc}", file=sys.stderr)
+            sys.exit(1)
 
     # Setup output stream
     if args.output:

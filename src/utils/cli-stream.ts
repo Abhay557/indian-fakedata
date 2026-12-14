@@ -81,6 +81,43 @@ export function pickRecordFields(record: any, fields: string[]): any {
   return out;
 }
 
+/** Sab dot-paths jo ek record me maujood hain (arrays ke andar nahi jana —
+ *  --fields array ke andar ke path support hi nahi karta). */
+export function collectRecordPaths(record: any, prefix = ''): Set<string> {
+  const out = new Set<string>();
+  if (!record || typeof record !== 'object') return out;
+  for (const [k, v] of Object.entries(record)) {
+    const path = prefix ? `${prefix}.${k}` : k;
+    out.add(path);
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      for (const p of collectRecordPaths(v, path)) out.add(p);
+    }
+  }
+  return out;
+}
+
+/** Optional fields jo kisi probe profile me absent ho sakte hain. */
+export const OPTIONAL_FIELD_PATHS = new Set([
+  'spouseName', 'vehicleRegistration', 'vehicleType', 'upiId',
+  'secondLanguage', 'migrationOriginState',
+  'educationDetails.fieldOfStudy', 'educationDetails.qualificationYear',
+  'educationDetails.competitiveExamPercentile', 'appearance.facialHair',
+  'profile.spouseName', 'profile.vehicleRegistration', 'profile.vehicleType',
+  'profile.upiId', 'profile.secondLanguage', 'profile.migrationOriginState',
+  'profile.educationDetails.fieldOfStudy',
+  'profile.educationDetails.qualificationYear',
+  'profile.educationDetails.competitiveExamPercentile',
+  'profile.appearance.facialHair',
+  'head.spouseName', 'spouse', 'parents.father', 'parents.mother',
+]);
+
+/** Un fields ki list jo record me hain hi nahi (v2.2.2): --fields nope
+ *  pehle khaali {} print kar deta tha bina error ke. */
+export function findUnknownFields(record: any, fields: string[]): string[] {
+  const known = collectRecordPaths(record);
+  return fields.filter(f => !known.has(f) && !OPTIONAL_FIELD_PATHS.has(f));
+}
+
 /** Categorical fields summarised by --stats */
 export const STATS_FIELDS = ['religion', 'state', 'gender', 'areaType', 'education', 'occupation'];
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { execSync } from 'child_process';
 import { generate, generateEnriched, generateFamily, stripPII, transliterate, validateProfile, REFERENCE_DATE, REFERENCE_YEAR } from '../src/index.js';
+import { findUnknownFields } from '../src/utils/cli-stream.js';
 
 // New suite for the 2.2.2 audit fixes. Old slow/flaky suites are removed
 // at the end; this file carries the regression tests for every fix.
@@ -394,4 +396,25 @@ describe('native script single-syllable names spell right', () => {
     expect(transliterate('Pant', 'Devanagari')).toBe('पंत');
     expect(transliterate('Kumar', 'Devanagari')).toBe('कुमर');
   });
+});
+
+describe('CLI --fields validates field names', () => {
+  it('findUnknownFields flags nope and bad nested paths, allows optional fields', () => {
+    const probe = generate({ seed: 7 })[0];
+    expect(findUnknownFields(probe, ['firstName', 'state', 'appearance.skinTone'])).toEqual([]);
+    expect(findUnknownFields(probe, ['nope'])).toEqual(['nope']);
+    expect(findUnknownFields(probe, ['appearance.nope'])).toEqual(['appearance.nope']);
+    expect(findUnknownFields(probe, ['spouseName', 'vehicleRegistration'])).toEqual([]);
+  });
+
+  it('CLI exits 1 with an error for --fields nope (no empty object)', () => {
+    let stderr = '';
+    try {
+      execSync('npx tsx src/cli.ts -c 2 --seed 7 --fields nope', { stdio: 'pipe' });
+    } catch (e: any) {
+      stderr = String(e.stderr ?? '');
+    }
+    expect(stderr).toContain('unknown field');
+    expect(stderr).toContain('nope');
+  }, 60000);
 });

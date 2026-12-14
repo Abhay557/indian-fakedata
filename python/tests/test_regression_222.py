@@ -298,3 +298,24 @@ def test_native_script_single_syllable_long_a():
     assert transliterate("Lal", "Devanagari") == "लाल"
     assert transliterate("Nath", "Devanagari") == "नाथ"
     assert transliterate("Pant", "Devanagari") == "पंत"
+
+
+def test_find_unknown_fields_flags_nope():
+    from indian_fakedata.utils.exporter import find_unknown_fields
+    probe = generate(seed=7)[0]
+    assert find_unknown_fields(probe, ["firstName", "appearance.skinTone"]) == []
+    assert find_unknown_fields(probe, ["nope"]) == ["nope"]
+    assert find_unknown_fields(probe, ["appearance.nope"]) == ["appearance.nope"]
+    assert find_unknown_fields(probe, ["spouseName"]) == []
+
+
+def test_cli_fields_nope_exits_with_error():
+    import subprocess
+    import sys
+    res = subprocess.run(
+        [sys.executable, "-m", "indian_fakedata", "-c", "2", "--seed", "7",
+         "--fields", "nope"],
+        capture_output=True, text=True, timeout=120)
+    assert res.returncode == 1
+    assert "unknown field" in res.stderr
+    assert "nope" in res.stderr

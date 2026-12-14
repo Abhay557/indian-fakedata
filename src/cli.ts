@@ -12,7 +12,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { generateStream, generateEnrichedStream } from './utils/generator.js';
+import { generate, generateEnriched, generateStream, generateEnrichedStream } from './utils/generator.js';
 import { generateFamily } from './utils/relations.js';
 import { stripPII, redactPII } from './utils/privacy.js';
 import { validateProfile } from './utils/schema.js';
@@ -23,6 +23,7 @@ import {
   flattenObject,
   escapeCSVValue,
   pickRecordFields,
+  findUnknownFields,
   createStatsCounters,
   updateStatsCounters,
   formatStatsCounters,
@@ -465,6 +466,40 @@ async function main() {
 
   // Determine enrichment mode
   const isEnriched = includeOutcomes || narrativeTypes.length > 0 || includeAgentPersona;
+
+  // --fields validation (v2.2.2): galat field name pe pehle khaali {}
+  // print hota tha bina error ke. Ab ek probe record bana ke pehle check
+  // karo, output file banne se pehle hi ruk jao.
+  if (selectedFields.length > 0) {
+    try {
+      let probe: any;
+      if (familyMode) {
+        const fam = generateFamily({ seed: seed ?? 7, constraints, includeProbabilityMetrics });
+        probe = {
+          head: fam.head, spouse: fam.spouse, parents: fam.parents,
+          children: fam.children, siblings: fam.siblings,
+        };
+      } else if (isEnriched) {
+        probe = generateEnriched({
+          count: 1, seed: seed ?? 7, constraints, includeProbabilityMetrics,
+          includeOutcomes, biasLevel,
+          narrativeTypes: narrativeTypes as any,
+          includeAgentPersona, agentPersonaLanguage: personaLang as any,
+        })[0];
+      } else {
+        probe = generate({ count: 1, seed: seed ?? 7, constraints, includeProbabilityMetrics })[0];
+      }
+      const unknownFields = findUnknownFields(probe, selectedFields);
+      if (unknownFields.length > 0) {
+        console.error(`${C.red}Error:${C.reset} --fields has unknown field(s): ${unknownFields.join(', ')}`);
+        console.error(`Use -h for usage. Valid top-level fields look like: firstName, lastName, state, district, age, appearance.skinTone`);
+        process.exit(1);
+      }
+    } catch (err: any) {
+      console.error(`${C.red}Error:${C.reset} --fields check failed: ${err.message}`);
+      process.exit(1);
+    }
+  }
 
   // ── Output stream setup ──────────────────────────────────────────
   let writeStream: NodeJS.WritableStream;
