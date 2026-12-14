@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { generate, generateFamily, REFERENCE_DATE, REFERENCE_YEAR } from '../src/index.js';
+import { generate, generateFamily, stripPII, REFERENCE_DATE, REFERENCE_YEAR } from '../src/index.js';
 
 // New suite for the 2.2.2 audit fixes. Old slow/flaky suites are removed
 // at the end; this file carries the regression tests for every fix.
@@ -145,5 +145,42 @@ describe('families link up with each other', () => {
         expect(s.motherName).toBe(f.head.motherName);
       }
     }
+  });
+});
+
+describe('stripPII does not leak', () => {
+  it('masked names do not appear anywhere, life events included', () => {
+    const orig = generate({ count: 200, seed: 42 }).find(p => p.spouseName)!;
+    const clean = stripPII(orig, { maskNames: true });
+    const json = JSON.stringify(clean);
+    for (const name of [orig.spouseName, orig.fatherName, orig.motherName,
+      `${orig.firstName} ${orig.lastName}`]) {
+      expect(json).not.toContain(name!);
+    }
+    for (const e of clean.lifeEvents ?? []) expect(e.detail).not.toContain(orig.spouseName!);
+  });
+
+  it('clears dateOfBirth, locality and seed so the original cannot be rebuilt', () => {
+    const orig = generate({ seed: 42 })[0];
+    const clean = stripPII(orig);
+    expect(clean.dateOfBirth).toBe('');
+    expect(clean.locality).toBe('');
+    expect(clean.seed).toBe(0);
+    expect(clean.seed).not.toBe(orig.seed);
+    const rebuilt = generate({ seed: clean.seed })[0];
+    expect(rebuilt.firstName).not.toBe(orig.firstName);
+  });
+
+  it('scrubs identifier patterns inside nested text and never mutates input', () => {
+    const orig: any = generate({ seed: 42 })[0];
+    orig.lifeEvents = [{ year: 2020, event: 'married', detail: `Aadhaar ${orig.aadhaarNumber} phone ${orig.phoneNumber}` }];
+    const clean = stripPII(orig, { maskNames: true });
+    const json = JSON.stringify(clean);
+    expect(json).not.toContain(orig.aadhaarNumber);
+    expect(json).not.toContain(orig.phoneNumber);
+    expect(orig.dateOfBirth.length).toBeGreaterThan(0);
+    expect(orig.lifeEvents[0].detail).toContain(orig.aadhaarNumber);
+    clean.lifeEvents![0].detail = 'changed';
+    expect(orig.lifeEvents[0].detail).not.toBe('changed');
   });
 });

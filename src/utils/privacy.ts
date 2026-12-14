@@ -4,8 +4,11 @@
  * `stripPII` returns a share-safe copy of a profile with direct identifiers
  * emptied: Aadhaar, PAN, voter ID, phone, email, bank account number, UPI ID,
  * PIN code, geo coordinates and both the Roman and native-script street
- * address lines. Names are kept by default (personas and narratives join on
- * them) unless `maskNames` is set.
+ * address lines. Date of birth, locality and the seed are cleared too —
+ * the seed alone would rebuild the original profile — and every nested
+ * string (life events etc.) is scrubbed of the original values, so masked
+ * names cannot leak through free text. Names are kept by default (personas
+ * and narratives join on them) unless `maskNames` is set.
  *
  * Emptied fields stay present as "" so CSV/JSON shapes and column order are
  * unchanged downstream. A `piiStripped: true` marker records that the copy
@@ -129,15 +132,50 @@ export function redactPII(
   return out;
 }
 
+function deepClone<T>(value: T): T {
+  const sc = (globalThis as { structuredClone?: <U>(v: U) => U }).structuredClone;
+  return sc ? sc(value) : JSON.parse(JSON.stringify(value)) as T;
+}
+
+/** Formatted variants of the DOB ("17 February 1986", "17/02/1986") — free
+ *  text usually carries one of these instead of the raw ISO string. */
+function dobVariants(iso: string): string[] {
+  const out: string[] = [];
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return out;
+  out.push(d.toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' }));
+  out.push(d.toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }));
+  return out;
+}
+
+/** Recursively scrub every string in a value with the given replacements
+ *  plus the generic identifier patterns. Numbers/booleans pass through. */
+function scrubStrings(value: unknown, items: Array<{ value: string; replacement: string }>): unknown {
+  if (typeof value === 'string') {
+    let out = value;
+    for (const item of items) out = replaceToken(out, item.value, item.replacement);
+    for (const pattern of PII_TEXT_PATTERNS) out = out.replace(pattern, REDACTED);
+    return out;
+  }
+  if (Array.isArray(value)) return value.map(v => scrubStrings(v, items));
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) out[k] = scrubStrings(v, items);
+    return out;
+  }
+  return value;
+}
+
 /**
  * Return a sanitised copy of the profile safe for sharing/demos.
- * The input object is never modified.
+ * The input object is never modified (deep copy).
  */
 export function stripPII(
   profile: DemographicProfile,
   options: StripPIIOptions = {}
 ): DemographicProfile {
-  const copy: DemographicProfile = { ...profile };
+  const maskNames = options.maskNames ?? false;
+  const copy: DemographicProfile = deepClone(profile);
 
   for (const f of PII_FIELDS) {
     (copy as unknown as Record<string, unknown>)[f] = '';
@@ -145,8 +183,13 @@ export function stripPII(
 
   copy.geo = { latitude: 0, longitude: 0 };
   copy.nativeScript = { ...copy.nativeScript, addressLine: '' };
+  // DOB, locality aur seed hatao — seed akela original profile dubara
+  // bana deta tha, isliye stripped copy se koi rebuild nahi hoga.
+  copy.dateOfBirth = '';
+  copy.locality = '';
+  copy.seed = 0;
 
-  if (options.maskNames) {
+  if (maskNames) {
     for (const f of NAME_FIELDS) {
       const v = (copy as unknown as Record<string, unknown>)[f];
       if (typeof v === 'string') {
@@ -161,7 +204,23 @@ export function stripPII(
   }
 
   copy.piiStripped = true;
-  return copy;
+
+  // Nested strings (life events, traits, skills...) me bhi original
+  // values scrub karo — pehle lifeEvents me "Married <full name>" waise
+  // ka waisa reh jata tha jab maskNames on ho.
+  const seen = new Set<string>();
+  const items = [
+    ...profileTextPII(profile, maskNames),
+    { value: profile.dateOfBirth, replacement: REDACTED },
+    ...dobVariants(profile.dateOfBirth).map(v => ({ value: v, replacement: REDACTED })),
+    { value: profile.locality, replacement: REDACTED },
+  ].filter(item => item.value && !seen.has(item.value) && seen.add(item.value))
+    .sort((a, b) => b.value.length - a.value.length);
+  const scrubbed = scrubStrings(copy, items) as DemographicProfile;
+  // Provenance marker email-pattern se match ho jata hai ("...@2.2.1"),
+  // use wapas lao — ye identifier nahi hai, proof hai ki data fake hai.
+  scrubbed.generator = profile.generator;
+  return scrubbed;
 }
 
 /** Return a sanitised copy of every member in a family unit. */

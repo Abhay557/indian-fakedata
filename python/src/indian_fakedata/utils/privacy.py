@@ -6,8 +6,10 @@ Mirrors the TypeScript implementation (src/utils/privacy.ts).
 ``strip_pii`` returns a share-safe copy of a profile dict with direct
 identifiers emptied: Aadhaar, PAN, voter ID, phone, email, bank account
 number, UPI ID, PIN code, geo coordinates and both the Roman and native-script
-street address lines. Names are kept by default (personas and narratives join
-on them) unless ``mask_names`` is set.
+street address lines. Date of birth, locality and the seed are cleared too
+(the seed alone would rebuild the original), and every nested string is
+scrubbed so masked names cannot leak through life events or free text.
+Names are kept by default unless ``mask_names`` is set.
 
 Emptied fields stay present as "" so CSV/JSON shapes and column order are
 unchanged downstream. A ``piiStripped: True`` marker records that the copy
@@ -19,7 +21,9 @@ identifiers it requires are gone) — validate BEFORE stripping.
 Pure function: no RNG, no I/O, input is never mutated.
 """
 
+import copy as _copy
 import re
+from datetime import datetime
 
 #: Direct-identifier fields emptied by strip_pii
 PII_FIELDS = [
@@ -101,30 +105,78 @@ def redact_pii(text, profile=None, mask_names=False):
     return out
 
 
+def _dob_variants(iso):
+    out = []
+    try:
+        d = datetime.strptime(str(iso), "%Y-%m-%d")
+    except (ValueError, TypeError):
+        return out
+    out.append(d.strftime("%d %B %Y"))
+    out.append(d.strftime("%d/%m/%Y"))
+    return out
+
+
+def _scrub_strings(value, items):
+    if isinstance(value, str):
+        out = value
+        for item_value, replacement in items:
+            out = _replace_token(out, item_value, replacement)
+        for pattern in _PII_TEXT_PATTERNS:
+            out = pattern.sub(_REDACTED, out)
+        return out
+    if isinstance(value, list):
+        return [_scrub_strings(v, items) for v in value]
+    if isinstance(value, dict):
+        return {k: _scrub_strings(v, items) for k, v in value.items()}
+    return value
+
+
 def strip_pii(profile, mask_names=False):
     """
     Return a sanitised copy of the profile dict safe for sharing/demos.
-    The input dict is never modified.
+    The input dict is never modified (deep copy).
     """
-    copy = dict(profile)
+    result = _copy.deepcopy(profile)
 
     for f in PII_FIELDS:
-        copy[f] = ""
+        result[f] = ""
 
-    copy["geo"] = {"latitude": 0, "longitude": 0}
-    native = dict(copy.get("nativeScript") or {})
+    result["geo"] = {"latitude": 0, "longitude": 0}
+    native = dict(result.get("nativeScript") or {})
     native["addressLine"] = ""
+    # DOB, locality aur seed hatao — seed akela original rebuild kar deta tha.
+    result["dateOfBirth"] = ""
+    result["locality"] = ""
+    result["seed"] = 0
 
     if mask_names:
         for f in _NAME_FIELDS:
-            if isinstance(copy.get(f), str):
-                copy[f] = _to_initials(copy[f])
+            if isinstance(result.get(f), str):
+                result[f] = _to_initials(result[f])
         native["firstName"] = _to_initials(native.get("firstName", ""))
         native["lastName"] = _to_initials(native.get("lastName", ""))
 
-    copy["nativeScript"] = native
-    copy["piiStripped"] = True
-    return copy
+    result["nativeScript"] = native
+    result["piiStripped"] = True
+
+    # Nested strings (life events etc.) bhi scrub karo taaki masked naam
+    # free text me leak na ho.
+    seen = set()
+    items = list(_profile_text_pii(profile, mask_names))
+    extra = [profile.get("dateOfBirth") or "", profile.get("locality") or ""]
+    extra.extend(_dob_variants(profile.get("dateOfBirth") or ""))
+    for value in extra:
+        if value:
+            items.append((value, _REDACTED))
+    deduped = []
+    for value, replacement in sorted(items, key=lambda i: len(i[0]), reverse=True):
+        if value and value not in seen:
+            seen.add(value)
+            deduped.append((value, replacement))
+    scrubbed = _scrub_strings(result, deduped)
+    # Provenance marker email pattern se match hota hai, use wapas lao.
+    scrubbed["generator"] = profile.get("generator")
+    return scrubbed
 
 
 def strip_family_pii(family, mask_names=False):

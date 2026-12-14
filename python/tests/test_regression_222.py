@@ -1,6 +1,6 @@
 """Regression tests for the 2.2.2 audit fixes (mirrors the Node suite)."""
 
-from indian_fakedata import REFERENCE_DATE, REFERENCE_YEAR, generate, generate_family
+from indian_fakedata import REFERENCE_DATE, REFERENCE_YEAR, generate, generate_family, strip_pii
 
 
 def _age_at_reference(dob):
@@ -114,3 +114,37 @@ def test_family_parents_and_children_names_match():
         for sibling in fam["siblings"]:
             assert sibling["fatherName"] == head["fatherName"]
             assert sibling["motherName"] == head["motherName"]
+
+
+def test_strip_pii_masked_names_do_not_leak_anywhere():
+    orig = next(p for p in generate(count=200, seed=42) if p.get("spouseName"))
+    clean = strip_pii(orig, mask_names=True)
+    import json as _json
+    blob = _json.dumps(clean, ensure_ascii=False)
+    for name in (orig["spouseName"], orig["fatherName"], orig["motherName"],
+                 f"{orig['firstName']} {orig['lastName']}"):
+        assert name not in blob
+    for event in clean.get("lifeEvents") or []:
+        assert orig["spouseName"] not in event["detail"]
+
+
+def test_strip_pii_clears_dob_locality_and_seed():
+    orig = generate(seed=42)[0]
+    clean = strip_pii(orig)
+    assert clean["dateOfBirth"] == ""
+    assert clean["locality"] == ""
+    assert clean["seed"] == 0
+    assert clean["seed"] != orig["seed"]
+    rebuilt = generate(seed=clean["seed"])[0]
+    assert rebuilt["firstName"] != orig["firstName"]
+
+
+def test_strip_pii_scrubs_nested_text_and_does_not_mutate():
+    orig = generate(seed=42)[0]
+    orig = {**orig, "lifeEvents": [{"year": 2020, "event": "married",
+                                     "detail": f"Aadhaar {orig['aadhaarNumber']}"}]}
+    clean = strip_pii(orig, mask_names=True)
+    assert orig["aadhaarNumber"] not in str(clean)
+    assert orig["aadhaarNumber"] in orig["lifeEvents"][0]["detail"]
+    clean["lifeEvents"][0]["detail"] = "changed"
+    assert orig["lifeEvents"][0]["detail"] != "changed"
