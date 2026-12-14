@@ -217,7 +217,7 @@ export function stripPII(
   ].filter(item => item.value && !seen.has(item.value) && seen.add(item.value))
     .sort((a, b) => b.value.length - a.value.length);
   const scrubbed = scrubStrings(copy, items) as DemographicProfile;
-  // Provenance marker email-pattern se match ho jata hai ("...@2.2.1"),
+  // Provenance marker email-pattern se match ho jata hai ("...@2.2.2"),
   // use wapas lao — ye identifier nahi hai, proof hai ki data fake hai.
   scrubbed.generator = profile.generator;
   return scrubbed;
