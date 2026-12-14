@@ -15,9 +15,46 @@
  * draft-07 style) so other tools can validate without this library.
  */
 
+import { REFERENCE_YEAR } from './identifiers.js';
+
 export interface ProfileValidation {
   valid: boolean;
   errors: string[];
+}
+
+// Verhoeff tables (same as identifiers.ts) — Aadhaar checksum check ke liye.
+const VERHOEFF_D: number[][] = [
+  [0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],
+  [3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],[5,9,8,7,6,0,4,3,2,1],
+  [6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],
+  [9,8,7,6,5,4,3,2,1,0],
+];
+const VERHOEFF_P: number[][] = [
+  [0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],
+  [8,9,1,6,0,4,3,5,2,7],[9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],
+  [2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8],
+];
+
+function verhoeffValid(digits: string): boolean {
+  let c = 0;
+  const rev = digits.split('').reverse().map(Number);
+  for (let i = 0; i < rev.length; i++) {
+    c = VERHOEFF_D[c][VERHOEFF_P[i % 8][rev[i]]];
+  }
+  return c === 0;
+}
+
+/** Minimum plausible age for an education level (mirrors engine masks). */
+function minAgeForEducation(education: unknown): number {
+  switch (education) {
+    case 'primary': return 6;
+    case 'middle': return 11;
+    case 'secondary': return 14;
+    case 'higher_secondary': return 16;
+    case 'graduate': case 'postgraduate':
+    case 'technical_diploma': case 'professional_degree': return 18;
+    default: return 0;
+  }
 }
 
 const GENERATOR_RE = /^indian-fakedata@\d+\.\d+\.\d+$/;
@@ -141,11 +178,16 @@ export function validateProfile(profile: unknown): ProfileValidation {
   const p = profile as Record<string, unknown>;
 
   const isMinor = typeof p['age'] === 'number' && (p['age'] as number) < 18;
+  const ageNum = typeof p['age'] === 'number' ? (p['age'] as number) : undefined;
   for (const k of REQUIRED_STRINGS) {
     const minorBankField = isMinor &&
       STRINGS_EMPTY_OK_FOR_MINORS.includes(k) &&
       typeof p[k] === 'string';
-    if (!minorBankField && (typeof p[k] !== 'string' || (p[k] as string).length === 0)) {
+    // Under-13s have no personal phone/email yet (v2.2.2).
+    const youngChildField = ageNum !== undefined && ageNum < 13 &&
+      (k === 'phoneNumber' || k === 'email') &&
+      typeof p[k] === 'string';
+    if (!minorBankField && !youngChildField && (typeof p[k] !== 'string' || (p[k] as string).length === 0)) {
       errors.push(`missing or empty string field: ${k}`);
     }
   }
@@ -209,6 +251,114 @@ export function validateProfile(profile: unknown): ProfileValidation {
       !Array.isArray(s['technical']) || !Array.isArray(s['languages'])) {
       errors.push('skills must have technical[] and languages[] when present');
     }
+  }
+
+  // ── Format checks (v2.2.2): pehle "111111111111" Aadhaar aur "000000"
+  // PIN bhi valid pass ho jate the, ab asal formats check hote hain.
+  const str = (k: string) => (typeof p[k] === 'string' ? (p[k] as string) : '');
+  const aadhaarDigits = str('aadhaarNumber').replace(/[\s-]/g, '');
+  if (aadhaarDigits) {
+    if (!/^[2-9]\d{11}$/.test(aadhaarDigits)) {
+      errors.push('aadhaarNumber must be 12 digits starting with 2-9');
+    } else if (/^(\d)\1{11}$/.test(aadhaarDigits)) {
+      errors.push('aadhaarNumber must not be all the same digit');
+    } else if (!verhoeffValid(aadhaarDigits)) {
+      errors.push('aadhaarNumber Verhoeff checksum is invalid');
+    }
+  }
+  if (str('panNumber') && !/^[A-Z]{5}\d{4}[A-Z]$/.test(str('panNumber'))) {
+    errors.push('panNumber must look like ABCDE1234F');
+  }
+  if (str('voterIdNumber') && !/^[A-Z]{3}\d{7}$/.test(str('voterIdNumber'))) {
+    errors.push('voterIdNumber must look like ABC1234567');
+  }
+  const phoneDigits = str('phoneNumber').replace(/^\+91[\s-]?/, '').replace(/[\s-]/g, '');
+  if (phoneDigits && !/^[6-9]\d{9}$/.test(phoneDigits)) {
+    errors.push('phoneNumber must be a 10-digit Indian mobile number');
+  }
+  if (str('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str('email'))) {
+    errors.push('email must be a valid email address');
+  }
+  if (str('pinCode') && !/^[1-9]\d{5}$/.test(str('pinCode'))) {
+    errors.push('pinCode must be 6 digits and must not start with 0');
+  }
+  if (str('bankIFSC') && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(str('bankIFSC'))) {
+    errors.push('bankIFSC must look like SBIN0123456');
+  }
+
+  // DOB format + age match at the fixed reference date (2026-01-01).
+  const dobMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str('dateOfBirth'));
+  if (str('dateOfBirth') && !dobMatch) {
+    errors.push('dateOfBirth must be YYYY-MM-DD');
+  } else if (dobMatch && ageNum !== undefined) {
+    const [y, m, d] = [Number(dobMatch[1]), Number(dobMatch[2]), Number(dobMatch[3])];
+    let expectedAge = REFERENCE_YEAR - y;
+    if (m > 1 || (m === 1 && d > 1)) expectedAge--;
+    if (expectedAge !== ageNum) {
+      errors.push(`age ${ageNum} does not match dateOfBirth at reference date ${REFERENCE_YEAR}-01-01`);
+    }
+  }
+
+  // ── Cross-field checks: profile khud se contradict nahi karna chahiye.
+  const legalMarriageAge = p['gender'] === 'male' ? 21 : 18;
+  const marital = str('maritalStatus');
+  if (ageNum !== undefined && ageNum < legalMarriageAge &&
+    (marital === 'married' || marital === 'widowed' || marital === 'divorced_separated')) {
+    errors.push(`maritalStatus "${marital}" below legal marriage age ${legalMarriageAge} at age ${ageNum}`);
+  }
+  if (marital === 'married' && typeof p['householdSize'] === 'number' &&
+    (p['householdSize'] as number) < 2) {
+    errors.push('married but householdSize is 1');
+  }
+  if (ageNum !== undefined) {
+    if (ageNum < minAgeForEducation(p['education'])) {
+      errors.push(`education "${String(p['education'])}" is impossible at age ${ageNum}`);
+    }
+    const occ = str('occupation');
+    if (ageNum < 15 && occ !== 'non_worker') {
+      errors.push(`occupation "${occ}" is impossible below age 15`);
+    } else if (ageNum < 18 &&
+      (occ === 'cultivator' || occ === 'agricultural_labourer' || occ === 'household_industry')) {
+      errors.push(`occupation "${occ}" is impossible below age 18`);
+    }
+    if (ageNum < 18) {
+      if (str('vehicleType') && str('vehicleType') !== 'none') {
+        errors.push('under-18 profile cannot own a vehicle');
+      }
+      if (str('vehicleRegistration')) {
+        errors.push('under-18 profile cannot have a vehicle registration');
+      }
+      if (str('panNumber')) errors.push('under-18 profile cannot have a PAN number');
+      if (str('voterIdNumber')) errors.push('under-18 profile cannot have a voter ID');
+      if (str('bankAccountNumber')) errors.push('under-18 profile cannot have a bank account number');
+      if (typeof p['numberOfChildren'] === 'number' && (p['numberOfChildren'] as number) > 0) {
+        errors.push('under-18 profile cannot have children');
+      }
+    }
+    if (ageNum < 13) {
+      if (str('phoneNumber')) errors.push('under-13 profile cannot have a personal phone number');
+      if (p['hasSmartphone'] === true) errors.push('under-13 profile cannot have a smartphone');
+    }
+  }
+  const assets = p['householdAssets'] as Record<string, unknown> | undefined;
+  if (assets && typeof assets === 'object') {
+    if (str('bankAccountNumber') && assets['bankingService'] === false) {
+      errors.push('has a bank account but householdAssets.bankingService is false');
+    }
+    if (p['hasSmartphone'] === true && assets['hasPhone'] === false) {
+      errors.push('has a smartphone but householdAssets.hasPhone is false');
+    }
+    if (str('vehicleType') === 'two_wheeler' && assets['hasScooter'] === false) {
+      errors.push('owns a two-wheeler but householdAssets.hasScooter is false');
+    }
+    if (str('vehicleType') === 'four_wheeler' && assets['hasCar'] === false) {
+      errors.push('owns a four-wheeler but householdAssets.hasCar is false');
+    }
+  }
+  if (str('occupation') === 'non_worker' && Array.isArray(p['employmentTimeline']) &&
+    (p['employmentTimeline'] as Array<Record<string, unknown>>)
+      .some(s => s && s['status'] === 'current')) {
+    errors.push('non-worker cannot have a current job in employmentTimeline');
   }
 
   return { valid: errors.length === 0, errors };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { generate, generateEnriched, generateFamily, stripPII, REFERENCE_DATE, REFERENCE_YEAR } from '../src/index.js';
+import { generate, generateEnriched, generateFamily, stripPII, validateProfile, REFERENCE_DATE, REFERENCE_YEAR } from '../src/index.js';
 
 // New suite for the 2.2.2 audit fixes. Old slow/flaky suites are removed
 // at the end; this file carries the regression tests for every fix.
@@ -302,6 +302,63 @@ describe('impossible constraints throw instead of returning nonsense', () => {
     for (const p of grads) {
       expect(p.education).toBe('graduate');
       expect(p.age).toBeGreaterThanOrEqual(18);
+    }
+  });
+});
+
+describe('validateProfile actually checks formats and contradictions', () => {
+  const base = () => JSON.parse(JSON.stringify(generate({ seed: 7 })[0]));
+
+  it('rejects the fake Aadhaar 111111111111 and bad checksums', () => {
+    const p = base();
+    p.aadhaarNumber = '111111111111';
+    const r = validateProfile(p);
+    expect(r.valid).toBe(false);
+    expect(r.errors.join('|')).toContain('aadhaarNumber');
+    const q = base();
+    // Flip the last digit of a valid number — Verhoeff always catches this.
+    const last = Number(q.aadhaarNumber.slice(-1));
+    q.aadhaarNumber = q.aadhaarNumber.slice(0, -1) + String((last + 1) % 10);
+    expect(validateProfile(q).valid).toBe(false);
+  });
+
+  it('rejects PIN 000000 and accepts real PINs', () => {
+    const p = base();
+    p.pinCode = '000000';
+    expect(validateProfile(p).valid).toBe(false);
+    expect(validateProfile(p).errors.join('|')).toContain('pinCode');
+    expect(validateProfile(base()).valid).toBe(true);
+  });
+
+  it('rejects a married 5-year-old living alone', () => {
+    const p = base();
+    p.age = 5;
+    p.gender = 'female';
+    p.maritalStatus = 'married';
+    p.householdSize = 1;
+    const r = validateProfile(p);
+    expect(r.valid).toBe(false);
+    expect(r.errors.join('|')).toContain('maritalStatus');
+    expect(r.errors.join('|')).toContain('householdSize');
+  });
+
+  it('rejects age that does not match dateOfBirth', () => {
+    const p = base();
+    p.age = p.age + 3;
+    expect(validateProfile(p).valid).toBe(false);
+    expect(validateProfile(p).errors.join('|')).toContain('dateOfBirth');
+  });
+
+  it('generated profiles (adults, teens, small kids) all validate clean', () => {
+    const rows = [
+      ...generate({ count: 400, seed: 2024 }),
+      ...generate({ count: 100, seed: 2025, constraints: { ageRange: { min: 13, max: 17 } } }),
+      ...generate({ count: 100, seed: 2026, constraints: { ageRange: { min: 0, max: 12 } } }),
+    ];
+    for (const p of rows) {
+      const r = validateProfile(p);
+      expect(r.errors).toEqual([]);
+      expect(r.valid).toBe(true);
     }
   });
 });

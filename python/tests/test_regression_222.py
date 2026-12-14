@@ -1,6 +1,8 @@
 """Regression tests for the 2.2.2 audit fixes (mirrors the Node suite)."""
 
-from indian_fakedata import REFERENCE_DATE, REFERENCE_YEAR, generate, generate_enriched, generate_family, strip_pii
+import copy
+
+from indian_fakedata import REFERENCE_DATE, REFERENCE_YEAR, generate, generate_enriched, generate_family, strip_pii, validate_profile
 
 
 def _age_at_reference(dob):
@@ -229,3 +231,44 @@ def test_married_without_age_range_is_adult():
     assert all(r["age"] >= 21 for r in rows)
     grads = generate(count=15, seed=7, constraints={"education": "graduate"})
     assert all(r["education"] == "graduate" and r["age"] >= 18 for r in grads)
+
+
+def _base_profile():
+    return copy.deepcopy(generate(seed=7)[0])
+
+
+def test_validate_rejects_fake_aadhaar_and_zero_pin():
+    p = _base_profile()
+    p["aadhaarNumber"] = "111111111111"
+    result = validate_profile(p)
+    assert result["valid"] is False
+    assert "aadhaarNumber" in "|".join(result["errors"])
+
+    p = _base_profile()
+    p["pinCode"] = "000000"
+    result = validate_profile(p)
+    assert result["valid"] is False
+    assert "pinCode" in "|".join(result["errors"])
+
+
+def test_validate_rejects_married_5_year_old_living_alone():
+    p = _base_profile()
+    p["age"] = 5
+    p["gender"] = "female"
+    p["maritalStatus"] = "married"
+    p["householdSize"] = 1
+    result = validate_profile(p)
+    assert result["valid"] is False
+    joined = "|".join(result["errors"])
+    assert "maritalStatus" in joined
+    assert "householdSize" in joined
+
+
+def test_generated_profiles_validate_clean_all_ages():
+    rows = (generate(count=300, seed=2024)
+            + generate(count=80, seed=2025, constraints={"ageRange": {"min": 13, "max": 17}})
+            + generate(count=80, seed=2026, constraints={"ageRange": {"min": 0, "max": 12}}))
+    for p in rows:
+        result = validate_profile(p)
+        assert result["errors"] == []
+        assert result["valid"] is True
