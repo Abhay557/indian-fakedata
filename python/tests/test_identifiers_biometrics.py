@@ -1,5 +1,4 @@
 """Checks for height, weight, date of birth, blood group and address."""
-from datetime import date
 
 from indian_fakedata.core.sampler import create_rng
 from indian_fakedata.utils.identifiers import (
