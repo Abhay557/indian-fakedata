@@ -358,7 +358,8 @@ STATE_PIN_RANGES = {
     'west_bengal': (700001, 743711), 'chhattisgarh': (490001, 497778),
     'madhya_pradesh': (450001, 488448), 'gujarat': (360001, 396590),
     'maharashtra': (400001, 445402), 'goa': (403001, 403806),
-    'andhra_pradesh': (500001, 535593), 'karnataka': (560001, 591346),
+    # Andhra PINs are 515xxx-538xxx; 500xxx-509xxx is Telangana.
+    'andhra_pradesh': (515001, 538999), 'karnataka': (560001, 591346),
     'kerala': (670001, 695615), 'tamil_nadu': (600001, 643253),
     'telangana': (500001, 509412), 'assam': (781001, 788931),
     'meghalaya': (793001, 794115), 'tripura': (799001, 799290),
@@ -370,15 +371,129 @@ STATE_PIN_RANGES = {
 }
 
 
-def generate_pin_code(state_id, rng):
-    """Generate a PIN code mapped to the state.
-    NOTE: drawn uniformly from the state's overall range only — state-plausible,
-    not guaranteed to match the district (no district->PIN dataset bundled)."""
-    # district level PIN mapping ka dataset bahut heavy ho jata, isliye
-    # abhi state-range se le rahe hain. baad me refine kar sakte hain.
+def _pin_prefix_range(lo, hi, exclude=()):
+    return [str(p) for p in range(lo, hi + 1) if p not in exclude]
+
+
+# 3-digit sorting prefixes that belong to each state. 403 is Goa, so it is
+# excluded from Maharashtra — pehle Pune ko bhi 403xxx mil sakta tha.
+STATE_PIN_PREFIXES = {
+    'delhi': ['110'], 'chandigarh': ['160'],
+    'haryana': _pin_prefix_range(121, 127) + _pin_prefix_range(130, 136),
+    'himachal_pradesh': _pin_prefix_range(171, 177),
+    'jammu_kashmir': ['180', '182', '184', '185'] + _pin_prefix_range(190, 194),
+    'punjab': _pin_prefix_range(140, 152) + ['159', '160'],
+    'rajasthan': _pin_prefix_range(301, 345),
+    'uttarakhand': ['246', '247', '248', '249', '261', '262', '263'],
+    'uttar_pradesh': _pin_prefix_range(200, 285),
+    'bihar': _pin_prefix_range(800, 855),
+    'jharkhand': _pin_prefix_range(813, 835),
+    'odisha': _pin_prefix_range(751, 770),
+    'west_bengal': _pin_prefix_range(700, 716) + _pin_prefix_range(732, 736) + _pin_prefix_range(738, 743),
+    'chhattisgarh': _pin_prefix_range(490, 497),
+    'madhya_pradesh': _pin_prefix_range(450, 488),
+    'gujarat': _pin_prefix_range(360, 365) + _pin_prefix_range(370, 396),
+    'maharashtra': _pin_prefix_range(400, 445, exclude=(403,)),
+    'goa': ['403'],
+    'andhra_pradesh': _pin_prefix_range(515, 538),
+    'karnataka': _pin_prefix_range(560, 591),
+    'kerala': _pin_prefix_range(670, 695),
+    'tamil_nadu': _pin_prefix_range(600, 643),
+    'telangana': _pin_prefix_range(500, 509),
+    'assam': _pin_prefix_range(781, 788),
+    'meghalaya': _pin_prefix_range(793, 794),
+    'tripura': ['799'], 'mizoram': ['796'], 'manipur': ['795'],
+    'nagaland': ['797', '798'], 'arunachal_pradesh': _pin_prefix_range(790, 792),
+    'sikkim': ['737'], 'andaman_nicobar': ['744'], 'lakshadweep': ['682'],
+    'puducherry': _pin_prefix_range(605, 609),
+    'dadra_nagar_haveli': ['396'], 'daman_diu': ['396'],
+}
+
+# District (sorting office) prefix overrides — mirrors the TypeScript
+# table in src/utils/identifiers.ts for the districts listed there.
+DISTRICT_PIN_PREFIXES = {
+    'maharashtra': {
+        'mumbai city': '400', 'mumbai suburban': '400', 'thane': '401', 'palghar': '401',
+        'raigad': '402', 'ratnagiri': '415', 'sindhudurg': '416', 'pune': '411',
+        'satara': '415', 'sangli': '416', 'solapur': '413', 'kolhapur': '416',
+        'nashik': '422', 'dhule': '424', 'nandurbar': '425', 'jalgaon': '425',
+        'ahmednagar': '414', 'beed': '431', 'latur': '413', 'dharashiv': '413',
+        'nanded': '431', 'parbhani': '431', 'hingoli': '431',
+        'chhatrapati sambhajinagar': '431', 'jalna': '431', 'buldana': '443',
+        'akola': '444', 'washim': '444', 'amravati': '444',
+        'yavatmal': '445', 'wardha': '442', 'nagpur': '440', 'bhandara': '441',
+        'gondia': '441', 'gadchiroli': '442', 'chandrapur': '442',
+    },
+    'andhra_pradesh': {
+        'visakhapatnam': '530', 'anakapalli': '531', 'srikakulam': '532',
+        'vizianagaram': '535', 'parvathipuram manyam': '535',
+        'alluri sitharama raju': '531', 'east godavari': '533', 'kakinada': '533',
+        'dr. b.r. ambedkar konaseema': '533', 'west godavari': '534',
+        'eluru': '534', 'krishna': '520', 'ntr': '520', 'guntur': '522',
+        'bapatla': '522', 'palnadu': '522', 'prakasam': '523',
+        'sri potti sriramulu nellore': '524', 'tirupati': '517', 'chittoor': '517',
+        'annamayya': '516', 'ysr kadapa': '516', 'ananthapuramu': '515',
+        'sri sathya sai': '515', 'kurnool': '518', 'nandyal': '518',
+    },
+    'telangana': {
+        'hyderabad': '500', 'medchal-malkajgiri': '501', 'rangareddy': '501',
+        'sangareddy': '502', 'medak': '502', 'nizamabad': '503', 'kamareddy': '503',
+        'adilabad': '504', 'kumuram bheem asifabad': '504', 'nirmal': '504',
+        'mancherial': '504', 'karimnagar': '505', 'rajanna sircilla': '505',
+        'peddapalli': '505', 'jagtial': '505', 'warangal': '506',
+        'hanumakonda': '506', 'jangaon': '506', 'khammam': '507',
+        'bhadradri kothagudem': '507', 'mahabubabad': '506',
+        'jayashankar bhupalpally': '506', 'mulugu': '506', 'nalgonda': '508',
+        'suryapet': '508', 'yadadri bhuvanagiri': '508', 'mahabubnagar': '509',
+        'nagarkurnool': '509', 'wanaparthy': '509', 'narayanpet': '509',
+        'jogulamba gadwal': '509', 'vikarabad': '501', 'siddipet': '502',
+    },
+    'goa': {'north goa': '403', 'south goa': '403'},
+    'karnataka': {'bengaluru urban': '560', 'bengaluru rural': '562', 'mysuru': '570'},
+    'tamil_nadu': {'chennai': '600', 'coimbatore': '641', 'madurai': '625'},
+    'kerala': {'thiruvananthapuram': '695', 'ernakulam': '682', 'kozhikode': '673'},
+    'west_bengal': {'kolkata': '700', 'howrah': '711'},
+    'gujarat': {'ahmedabad': '380', 'surat': '395', 'vadodara': '390', 'rajkot': '360'},
+    'rajasthan': {'jaipur': '302', 'jodhpur': '342', 'udaipur': '313', 'kota': '324'},
+    'uttar_pradesh': {'lucknow': '226', 'agra': '282', 'varanasi': '221', 'meerut': '250'},
+    'madhya_pradesh': {'bhopal': '462', 'indore': '452', 'gwalior': '474', 'jabalpur': '482'},
+    'bihar': {'patna': '800', 'gaya': '823'},
+    'jharkhand': {'ranchi': '834'},
+    'punjab': {'ludhiana': '141', 'amritsar': '143', 'jalalandhar': '144', 'patiala': '147'},
+    'haryana': {'gurugram': '122', 'faridabad': '121', 'ambala': '133'},
+}
+def _hash_string(text):
+    h = 0x811C9DC5
+    for ch in text:
+        h ^= ord(ch)
+        h = (h * 0x01000193) & 0xFFFFFFFF
+    return h
+
+
+def generate_pin_code(state_id, rng, district=None):
+    """District-aware PIN: prefix from the district override, else a
+    deterministic pick from the state's own prefixes (so one district
+    always keeps one prefix), else a uniform state pick. The last three
+    digits come from rng and never leave the state range."""
     pin_range = STATE_PIN_RANGES.get(state_id, (100001, 999999))
-    pin = int(math.floor(rng.next() * (pin_range[1] - pin_range[0]))) + pin_range[0]
-    return str(pin).zfill(6)
+    prefixes = STATE_PIN_PREFIXES.get(state_id)
+    if not prefixes:
+        pin = int(math.floor(rng.next() * (pin_range[1] - pin_range[0]))) + pin_range[0]
+        return str(pin).zfill(6)
+    override = DISTRICT_PIN_PREFIXES.get(state_id, {}).get(district.lower()) if district else None
+    if override:
+        prefix = override
+    elif district:
+        prefix = prefixes[_hash_string(f"{state_id}:{district.lower()}") % len(prefixes)]
+    else:
+        prefix = uniform_sample(prefixes, rng)
+    max_suffix = min(999, pin_range[1] - int(prefix) * 1000)
+    min_suffix = pin_range[0] - int(prefix) * 1000 if int(prefix) * 1000 < pin_range[0] else 1
+    if max_suffix < min_suffix:
+        pin = int(math.floor(rng.next() * (pin_range[1] - pin_range[0]))) + pin_range[0]
+        return str(pin).zfill(6)
+    suffix = min_suffix + int(math.floor(rng.next() * (max_suffix - min_suffix + 1)))
+    return f"{prefix}{suffix:03d}"
 
 
 # ─── Address ───────────────────────────────────────────────────

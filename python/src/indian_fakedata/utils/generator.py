@@ -134,7 +134,7 @@ def _generate_single_profile(db, constraints, rng, include_probability_metrics):
     district = select_district(db, path["stateId"], rng)
     state_data = db.get("states", {}).get(path["stateId"], {})
     state_code = state_data.get("stateCode", path["stateId"][:2].upper())
-    pin_code = generate_pin_code(path["stateId"], rng)
+    pin_code = generate_pin_code(path["stateId"], rng, district)
     addr = generate_address(district, path["areaType"], rng)
 
     # Step 7: Language
@@ -273,7 +273,7 @@ def _generate_single_profile(db, constraints, rng, include_probability_metrics):
     profile_id = _generate_uuid(rng)
     feat_rng = create_rng("v209:" + profile_id)
     geo_rng = create_rng("v210:geo:" + profile_id)
-    geo = generate_geo(path["stateId"], path["areaType"], geo_rng)
+    geo = generate_geo(path["stateId"], path["areaType"], geo_rng, district)
     employment_timeline = generate_employment_timeline(
         socio["age"], socio["education"], socio["occupation"],
         employment_sector, socio["income"], district, path["areaType"],

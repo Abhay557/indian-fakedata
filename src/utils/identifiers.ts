@@ -456,7 +456,10 @@ const statePinRanges: Record<string, [number, number]> = {
   west_bengal: [700001, 743711], chhattisgarh: [490001, 497778],
   madhya_pradesh: [450001, 488448], gujarat: [360001, 396590],
   maharashtra: [400001, 445402], goa: [403001, 403806],
-  andhra_pradesh: [500001, 535593], karnataka: [560001, 591346],
+  // Andhra Pradesh PINs are 515xxx-538xxx. 500xxx-509xxx is Telangana
+  // (Hyderabad circle) — pehle AP range 500001 se start hoti thi, isliye
+  // ~27% AP profiles ko Telangana PIN mil jate the.
+  andhra_pradesh: [515001, 538999], karnataka: [560001, 591346],
   kerala: [670001, 695615], tamil_nadu: [600001, 643253],
   telangana: [500001, 509412], assam: [781001, 788931],
   meghalaya: [793001, 794115], tripura: [799001, 799290],
@@ -467,14 +470,292 @@ const statePinRanges: Record<string, [number, number]> = {
   dadra_nagar_haveli: [396191, 396240], daman_diu: [396210, 396220]
 };
 
-export function generatePinCode(stateId: string, rng: SeededRNG): string {
-  // NOTE: PIN is drawn uniformly from the state's overall range only.
-  // It is state-plausible but NOT guaranteed to match the district, since a
-  // full district -> PIN dataset is not bundled.
-  // (district-level PIN mapping ka dataset bahut bada ho jata, baad me add karenge)
+/** 3-digit sorting prefixes that actually belong to each state (v2.2.2).
+ *  Pehle PIN pure state range se uniform draw hota tha — Pune ko 403xxx
+ *  (Goa) mil sakta tha kyunki Maharashtra range 400001-445402 ke beech me
+ *  Goa ka 403 padta hai. Ab prefix state ki apni list se hi aayega. */
+function pinPrefixRange(lo: number, hi: number, exclude: number[] = []): string[] {
+  const out: string[] = [];
+  for (let p = lo; p <= hi; p++) if (!exclude.includes(p)) out.push(String(p));
+  return out;
+}
+
+const STATE_PIN_PREFIXES: Record<string, string[]> = {
+  delhi: ['110'], chandigarh: ['160'],
+  haryana: [...pinPrefixRange(121, 127), ...pinPrefixRange(130, 136)],
+  himachal_pradesh: pinPrefixRange(171, 177),
+  jammu_kashmir: ['180', '182', '184', '185', ...pinPrefixRange(190, 194)],
+  punjab: [...pinPrefixRange(140, 152), '159', '160'],
+  rajasthan: pinPrefixRange(301, 345),
+  uttarakhand: ['246', '247', '248', '249', '261', '262', '263'],
+  uttar_pradesh: pinPrefixRange(200, 285),
+  bihar: pinPrefixRange(800, 855),
+  jharkhand: pinPrefixRange(813, 835),
+  odisha: pinPrefixRange(751, 770),
+  west_bengal: [...pinPrefixRange(700, 716), ...pinPrefixRange(732, 736), ...pinPrefixRange(738, 743)],
+  chhattisgarh: pinPrefixRange(490, 497),
+  madhya_pradesh: pinPrefixRange(450, 488),
+  gujarat: [...pinPrefixRange(360, 365), ...pinPrefixRange(370, 396)],
+  // 403 Goa ka hai, Maharashtra ka nahi — 403 ko list se bahar rakha hai.
+  maharashtra: pinPrefixRange(400, 445, [403]),
+  goa: ['403'],
+  andhra_pradesh: pinPrefixRange(515, 538),
+  karnataka: pinPrefixRange(560, 591),
+  kerala: pinPrefixRange(670, 695),
+  tamil_nadu: pinPrefixRange(600, 643),
+  telangana: pinPrefixRange(500, 509),
+  assam: pinPrefixRange(781, 788),
+  meghalaya: pinPrefixRange(793, 794),
+  tripura: ['799'], mizoram: ['796'], manipur: ['795'],
+  nagaland: ['797', '798'], arunachal_pradesh: pinPrefixRange(790, 792),
+  sikkim: pinPrefixRange(737, 737),
+  andaman_nicobar: ['744'], lakshadweep: ['682'],
+  puducherry: pinPrefixRange(605, 609),
+  dadra_nagar_haveli: ['396'], daman_diu: ['396'],
+};
+
+/** District (sorting office) 3-digit PIN prefix overrides (v2.2.2).
+ *  Key: stateId -> lowercased district name -> prefix. Kisi district ke
+ *  liye override na ho to usi state ki prefixes list se deterministic
+ *  pick hoga, taaki ek district ke PINs hamesha ek hi prefix rakhein. */
+const DISTRICT_PIN_PREFIXES: Record<string, Record<string, string>> = {
+  maharashtra: {
+    'mumbai city': '400', 'mumbai suburban': '400', thane: '401', palghar: '401',
+    raigad: '402', ratnagiri: '415', sindhudurg: '416', pune: '411', satara: '415',
+    sangli: '416', solapur: '413', kolhapur: '416', nashik: '422', dhule: '424',
+    nandurbar: '425', jalgaon: '425', ahmednagar: '414', beed: '431', latur: '413',
+    dharashiv: '413', nanded: '431', parbhani: '431', hingoli: '431',
+    'chhatrapati sambhajinagar': '431', jalna: '431', buldana: '443', akola: '444',
+    washim: '444', amravati: '444', yavatmal: '445', wardha: '442', nagpur: '440',
+    bhandara: '441', gondia: '441', gadchiroli: '442', chandrapur: '442',
+  },
+  andhra_pradesh: {
+    visakhapatnam: '530', anakapalli: '531', srikakulam: '532', vizianagaram: '535',
+    'parvathipuram manyam': '535', 'alluri sitharama raju': '531',
+    'east godavari': '533', kakinada: '533', 'dr. b.r. ambedkar konaseema': '533',
+    'west godavari': '534', eluru: '534', krishna: '520', ntr: '520', guntur: '522',
+    bapatla: '522', palnadu: '522', prakasam: '523',
+    'sri potti sriramulu nellore': '524', tirupati: '517', chittoor: '517',
+    annamayya: '516', 'ysr kadapa': '516', ananthapuramu: '515',
+    'sri sathya sai': '515', kurnool: '518', nandyal: '518',
+  },
+  telangana: {
+    hyderabad: '500', 'medchal-malkajgiri': '501', rangareddy: '501',
+    sangareddy: '502', medak: '502', nizamabad: '503', kamareddy: '503',
+    adilabad: '504', 'kumuram bheem asifabad': '504', nirmal: '504',
+    mancherial: '504', karimnagar: '505', 'rajanna sircilla': '505',
+    peddapalli: '505', jagtial: '505', warangal: '506', hanumakonda: '506',
+    jangaon: '506', khammam: '507', 'bhadradri kothagudem': '507',
+    mahabubabad: '506', 'jayashankar bhupalpally': '506', mulugu: '506',
+    nalgonda: '508', suryapet: '508', 'yadadri bhuvanagiri': '508',
+    mahabubnagar: '509', nagarkurnool: '509', wanaparthy: '509',
+    narayanpet: '509', 'jogulamba gadwal': '509', vikarabad: '501', siddipet: '502',
+  },
+  karnataka: {
+    'bengaluru urban': '560', 'bengaluru rural': '562', mysuru: '570',
+    'dakshina kannada': '575', udupi: '576', dharwad: '580', belagavi: '590',
+    kalaburagi: '585', ballari: '583', chikkamagaluru: '577', hassan: '573',
+    kodagu: '571', mandya: '571', tumakuru: '572', shivamogga: '577',
+    davangere: '577', raichur: '584', bidar: '585', yadgir: '585', kolar: '563',
+    chikkaballapur: '562', ramanagara: '562', chitradurga: '577', bagalkot: '587',
+    vijayapura: '586', gadag: '582', haveri: '581', koppal: '583',
+    chamarajanagar: '571', 'uttara kannada': '581', vijayanagara: '583',
+  },
+  tamil_nadu: {
+    chennai: '600', coimbatore: '641', madurai: '625', tiruchirappalli: '620',
+    salem: '636', tirunelveli: '627', thoothukudi: '628', erode: '638',
+    tiruppur: '641', vellore: '632', tiruvallur: '602', kancheepuram: '603',
+    chengalpattu: '603', cuddalore: '607', thanjavur: '613', nagapattinam: '611',
+    kanyakumari: '629',
+  },
+  kerala: {
+    thiruvananthapuram: '695', ernakulam: '682', kozhikode: '673', thrissur: '680',
+    kollam: '691', alappuzha: '688', kannur: '670', kasaragod: '671',
+    palakkad: '678', kottayam: '686', pathanamthitta: '689', malappuram: '676',
+    wayanad: '673', idukki: '685',
+  },
+  west_bengal: {
+    kolkata: '700', howrah: '711', 'north 24 parganas': '700',
+    'south 24 parganas': '743', hooghly: '712', darjeeling: '734',
+    jalpaiguri: '735', 'cooch behar': '736', malda: '732', murshidabad: '742',
+    nadia: '741', birbhum: '731', bankura: '722', purulia: '723',
+    'paschim bardhaman': '713', 'purba bardhaman': '713',
+    'paschim medinipur': '721', 'purba medinipur': '721', jhargram: '721',
+    alipurduar: '736', kalimpong: '734', 'dakshin dinajpur': '733',
+    'uttar dinajpur': '733',
+  },
+  gujarat: {
+    ahmedabad: '380', surat: '395', vadodara: '390', rajkot: '360',
+    gandhinagar: '382', jamnagar: '361', bhavnagar: '364', junagadh: '362',
+    anand: '388', bharuch: '392', navsari: '396', valsad: '396',
+    mahisagar: '389', panchmahal: '389', dahod: '389', kheda: '387',
+    mehsana: '384', patan: '384', sabarkantha: '383', aravalli: '383',
+    banaskantha: '385', kutch: '370', morbi: '363', porbandar: '360',
+    'gir somnath': '362',
+  },
+  rajasthan: {
+    jaipur: '302', jodhpur: '342', udaipur: '313', kota: '324', ajmer: '305',
+    bikaner: '334', alwar: '301', bharatpur: '321', sikar: '332',
+    'sri ganganagar': '335', hanumangarh: '335', jhunjhunu: '333', pali: '306',
+    barmer: '344', jaisalmer: '345', churu: '331', tonk: '304',
+    'sawai madhopur': '322', dausa: '303', dungarpur: '314', banswara: '327',
+    pratapgarh: '312', chittorgarh: '312',
+  },
+  punjab: {
+    ludhiana: '141', amritsar: '143', jalandhar: '144', patiala: '147',
+    bathinda: '151', 'sahibzada ajit singh nagar': '160', rupnagar: '140',
+    hoshiarpur: '146', gurdaspur: '143', ferozepur: '152', fazilka: '152',
+    'tarn taran': '143', sangrur: '148', barnala: '148', mansa: '151',
+    moga: '142', faridkot: '151', 'sri muktsar sahib': '152', pathankot: '145',
+    kapurthala: '144', 'fatehgarh sahib': '140', malerkotla: '148',
+    'shahid bhagat singh nagar': '144',
+  },
+  haryana: {
+    gurugram: '122', faridabad: '121', ambala: '133', hisar: '125', karnal: '132',
+    panipat: '132', sonipat: '131', rohtak: '124', bhiwani: '127', sirsa: '125',
+    yamunanagar: '135', panchkula: '134', kurukshetra: '136', rewari: '123',
+    mahendragarh: '123', jind: '126', kaithal: '136', fatehabad: '125',
+    palwal: '121', nuh: '122', jhajjar: '124', 'charkhi dadri': '127',
+  },
+  uttar_pradesh: {
+    lucknow: '226', 'kanpur nagar': '208', agra: '282', varanasi: '221',
+    prayagraj: '211', meerut: '250', ghaziabad: '201', 'gautam buddha nagar': '201',
+    gorakhpur: '273', bareilly: '243', aligarh: '202', moradabad: '244',
+    saharanpur: '247', jhansi: '284', mathura: '281', ayodhya: '224',
+    firozabad: '283', etawah: '206', mainpuri: '205', ghazipur: '233',
+    jaunpur: '222', pratapgarh: '230', raebareli: '229', sultanpur: '228',
+    'ambedkar nagar': '224', azamgarh: '276', ballia: '277', deoria: '274',
+    kushinagar: '274', mau: '275', basti: '272', gonda: '271', balrampur: '271',
+    bahraich: '271', shravasti: '271', siddharthnagar: '272',
+    maharajganj: '273', 'sant kabir nagar': '272', chandauli: '232',
+    mirzapur: '231', bhadohi: '221', sonbhadra: '231',
+  },
+  madhya_pradesh: {
+    bhopal: '462', indore: '452', gwalior: '474', jabalpur: '482', ujjain: '456',
+    ratlam: '457', rewa: '486', satna: '485', sagar: '470', chhindwara: '480',
+    khandwa: '450', burhanpur: '450', betul: '460', harda: '461', sehore: '466',
+    vidisha: '464', raisen: '464', guna: '473', shivpuri: '473',
+    ashoknagar: '473', morena: '476', bhind: '477', datia: '475', damoh: '480',
+    panna: '488', chhatarpur: '471', tikamgarh: '472', niwari: '472',
+    mandla: '481', balaghat: '481', seoni: '480', narsinghpur: '487',
+    katni: '483', umaria: '484', shahdol: '484', anuppur: '484', sidhi: '486',
+    singrauli: '486', maihar: '485', jhabua: '457', alirajpur: '457',
+    khargone: '451', barwani: '451', dindori: '481', shajapur: '455',
+    'agar malwa': '465', rajgarh: '465', neemuch: '458', mandsaur: '458',
+    sheopur: '476',
+  },
+  bihar: {
+    patna: '800', gaya: '823', muzaffarpur: '842', bhagalpur: '812',
+    darbhanga: '846', purnia: '854', araria: '854', katihar: '854',
+    kishanganj: '855', saharsa: '852', madhubani: '847', sitamarhi: '843',
+    vaishali: '844', samastipur: '848', begusarai: '851', munger: '811',
+    jamui: '811', lakhisarai: '811', nalanda: '803', jehanabad: '804',
+    arwal: '804', aurangabad: '824', rohtas: '821', kaimur: '821', bhojpur: '802',
+    buxar: '802', saran: '841', siwan: '841', gopalganj: '841', banka: '813',
+    nawada: '805', sheikhpura: '811', khagaria: '851', madhepura: '852',
+    supaul: '852', sheohar: '843', 'east champaran': '845',
+    'west champaran': '845',
+  },
+  jharkhand: {
+    ranchi: '834', 'east singhbhum': '831', dhanbad: '826', bokaro: '827',
+    hazaribagh: '825', giridih: '815', deoghar: '814', dumka: '814', pakur: '816',
+    godda: '816', sahibganj: '816', palamu: '822', latehar: '829',
+    garhwa: '822', chatra: '825', koderma: '825', ramgarh: '829', khunti: '835',
+    gumla: '835', simdega: '835', lohardaga: '835', 'west singhbhum': '833',
+    'seraikela-kharsawan': '832', jamtara: '815',
+  },
+  chhattisgarh: {
+    raipur: '492', bilaspur: '495', durg: '491', rajnandgaon: '491', korba: '495',
+    raigarh: '496', 'janjgir-champa': '495', bastar: '494', kanker: '494',
+    dantewada: '494', bijapur: '494', narayanpur: '494', kondagaon: '494',
+    sukma: '494', dhamtari: '493', balod: '491', bemetara: '490',
+    kabirdham: '491', mungeli: '495', 'baloda bazar': '493', gariaband: '493',
+    jashpur: '496', surguja: '497', 'balrampur-ramanujganj': '497', korea: '497',
+    mahasamund: '493', surajpur: '497', 'khairagarh-chhuikhadan-gandai': '491',
+    'mohla-manpur-ambagarh chowki': '491', sakti: '495',
+    'sarangarh-bilaigarh': '496',
+  },
+  odisha: {
+    khordha: '751', cuttack: '753', puri: '752', balasore: '756', bhadrak: '756',
+    kendrapara: '754', jagatsinghpur: '754', jajpur: '755', dhenkanal: '759',
+    angul: '759', sambalpur: '768', subarnapur: '767', bargarh: '768',
+    jharsuguda: '768', sundargarh: '770', kendujhar: '758', mayurbhanj: '757',
+    ganjam: '760', koraput: '764', rayagada: '765', kalahandi: '766',
+    nuapada: '766', balangir: '767', nayagarh: '752', deogarh: '768',
+    gajapati: '761', kandhamal: '762', malkangiri: '764',
+  },
+  assam: {
+    'kamrup metropolitan': '781', 'kamrup rural': '781', dibrugarh: '786',
+    tinsukia: '786', sivasagar: '785', jorhat: '785', golaghat: '785',
+    lakhimpur: '787', dhemaji: '787', sonitpur: '784', biswanath: '784',
+    nagaon: '782', morigaon: '782', hojai: '782', karimganj: '788',
+    hailakandi: '788', cachar: '788', barpeta: '781', nalbari: '781',
+    baksa: '781', bongaigaon: '783', dhubri: '783', goalpara: '783',
+    kokrajhar: '783', chirang: '783', udalguri: '784', darrang: '784',
+    tamulpur: '781', bajali: '781', 'south salmara-mankachar': '783',
+    'west karbi anglong': '782', 'karbi anglong': '782', 'dima hasao': '788',
+    charaideo: '785', majuli: '785',
+  },
+  uttarakhand: {
+    dehradun: '248', haridwar: '249', nainital: '263', 'udham singh nagar': '262',
+    almora: '263', bageshwar: '263', chamoli: '246', champawat: '262',
+    'pauri garhwal': '246', pithoragarh: '262', rudraprayag: '246',
+    'tehri garhwal': '249', uttarkashi: '249',
+  },
+  himachal_pradesh: {
+    shimla: '171', solan: '173', hamirpur: '177', kangra: '176', una: '174',
+    bilaspur: '174', mandi: '175', kullu: '175', chamba: '176', sirmaur: '173',
+    kinnaur: '172', 'lahaul and spiti': '175',
+  },
+  jammu_kashmir: {
+    srinagar: '190', budgam: '191', ganderbal: '191', bandipora: '193',
+    baramulla: '193', kupwara: '193', anantnag: '192', pulwama: '192',
+    shopian: '192', kulgam: '192', jammu: '180', samba: '184', kathua: '184',
+    udhampur: '182', reasi: '182', rajouri: '185', poonch: '185', doda: '182',
+    kishtwar: '182', ramban: '182',
+  },
+  goa: { 'north goa': '403', 'south goa': '403' },
+};
+
+/** FNV-1a hash — ek district ke liye hamesha ek hi prefix pick karne ke liye. */
+function hashString(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+export function generatePinCode(stateId: string, rng: SeededRNG, district?: string): string {
+  // PIN ab district-aware hai (v2.2.2): pehle prefix district ke override
+  // se, warna state ki apni prefix list se deterministic pick hoga.
+  // Aakhri 3 digits rng se. State range ke bahar kabhi nahi jayega —
+  // aakhri prefix ka suffix range ke max se clamp hota hai.
   const range = statePinRanges[stateId] ?? [100001, 999999];
-  const pin = Math.floor(rng.next() * (range[1] - range[0])) + range[0];
-  return String(pin).padStart(6, '0');
+  const prefixes = STATE_PIN_PREFIXES[stateId];
+  if (!prefixes || prefixes.length === 0) {
+    const pin = Math.floor(rng.next() * (range[1] - range[0])) + range[0];
+    return String(pin).padStart(6, '0');
+  }
+  let prefix: string;
+  const override = district ? DISTRICT_PIN_PREFIXES[stateId]?.[district.toLowerCase()] : undefined;
+  if (override && /^[1-9]\d{2}$/.test(override)) {
+    prefix = override;
+  } else if (district) {
+    prefix = prefixes[hashString(`${stateId}:${district.toLowerCase()}`) % prefixes.length];
+  } else {
+    prefix = uniformSample(prefixes, rng);
+  }
+  const prefixNum = Number(prefix);
+  const maxSuffix = Math.min(999, range[1] - prefixNum * 1000);
+  const minSuffix = prefixNum * 1000 < range[0] ? range[0] - prefixNum * 1000 : 1;
+  if (maxSuffix < minSuffix) {
+    const pin = Math.floor(rng.next() * (range[1] - range[0])) + range[0];
+    return String(pin).padStart(6, '0');
+  }
+  const suffix = minSuffix + Math.floor(rng.next() * (maxSuffix - minSuffix + 1));
+  return `${prefix}${String(suffix).padStart(3, '0')}`;
 }
 
 // ─────────────────────────────────────────────────────────────

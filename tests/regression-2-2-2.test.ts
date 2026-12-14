@@ -40,3 +40,52 @@ describe('fixed reference date (same seed, same profile every day)', () => {
     }
   });
 });
+
+describe('PIN and geo follow the district', () => {
+  it('Pune profiles get 411 PINs, never Goa 403 PINs', () => {
+    const rows = generate({ count: 2000, seed: 6, constraints: { state: 'Maharashtra' } });
+    const pune = rows.filter(p => p.district === 'Pune');
+    expect(pune.length).toBeGreaterThan(10);
+    for (const p of pune) expect(p.pinCode.startsWith('411')).toBe(true);
+    for (const p of rows) expect(p.pinCode.startsWith('403')).toBe(false);
+  });
+
+  it('Andhra Pradesh profiles never get Telangana (500-509) PINs', () => {
+    const rows = generate({ count: 2000, seed: 6, constraints: { state: 'Andhra Pradesh' } });
+    for (const p of rows) {
+      const pin = Number(p.pinCode);
+      expect(pin).toBeGreaterThanOrEqual(515000);
+      expect(pin).toBeLessThan(539000);
+    }
+  });
+
+  it('one district always keeps one PIN prefix', () => {
+    const rows = generate({ count: 3000, seed: 12 });
+    const byDistrict = new Map<string, Set<string>>();
+    for (const p of rows) {
+      const set = byDistrict.get(`${p.state}|${p.district}`) ?? new Set<string>();
+      set.add(p.pinCode.slice(0, 3));
+      byDistrict.set(`${p.state}|${p.district}`, set);
+    }
+    let checked = 0;
+    for (const set of byDistrict.values()) if (set.size > 1) checked++;
+    expect(checked).toBe(0);
+  });
+
+  it('geo points cluster near their own district, not the capital', () => {
+    const rows = generate({ count: 2000, seed: 6, constraints: { state: 'Maharashtra' } });
+    const pune = rows.filter(p => p.district === 'Pune');
+    expect(pune.length).toBeGreaterThan(10);
+    for (const p of pune) {
+      expect(Math.abs(p.geo.latitude - 18.52)).toBeLessThan(1.2);
+      expect(Math.abs(p.geo.longitude - 73.856)).toBeLessThan(1.2);
+    }
+    const ap = generate({ count: 3000, seed: 8, constraints: { state: 'Andhra Pradesh' } });
+    const vizag = ap.filter(p => p.district === 'Visakhapatnam');
+    expect(vizag.length).toBeGreaterThan(5);
+    for (const p of vizag) {
+      expect(Math.abs(p.geo.latitude - 17.69)).toBeLessThan(1.2);
+      expect(Math.abs(p.geo.longitude - 83.22)).toBeLessThan(1.2);
+    }
+  });
+});

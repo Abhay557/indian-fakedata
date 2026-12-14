@@ -239,7 +239,7 @@ function generateSingleProfile(
   const district = selectDistrict(db, path.stateId, rng);
   const stateData = db.states[path.stateId];
   const stateCode = stateData?.stateCode ?? path.stateId.substring(0, 2).toUpperCase();
-  const pinCode = generatePinCode(path.stateId, rng);
+  const pinCode = generatePinCode(path.stateId, rng, district);
   const { addressLine, locality } = generateAddress(district, path.areaType, rng);
 
   // ── Step 7: Language ──────────────────────────────────
@@ -387,7 +387,7 @@ function generateSingleProfile(
   const profileId = generateUUID(rng);
   const featRng = createRNG(`v209:${profileId}`);
   const geoRng = createRNG(`v210:geo:${profileId}`);
-  const geo = generateGeo(path.stateId, path.areaType, geoRng);
+  const geo = generateGeo(path.stateId, path.areaType, geoRng, district);
   const employmentTimeline = generateEmploymentTimeline(
     {
       age: socio.age,

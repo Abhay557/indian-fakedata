@@ -525,7 +525,7 @@ export interface DemographicProfile {
   locality: string;
   /** 6-digit PIN code (state-mapped) */
   pinCode: string;
-  /** Approximate map point (state-clamped, district-approximate) */
+  /** Approximate map point (district-anchored, state-clamped) */
   geo: GeoPoint;
 
   // ── Demographics ──────────────────────────────────────
