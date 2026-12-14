@@ -4,6 +4,59 @@ Both runtimes (`@abhay557/indian-fakedata` on npm, `indian-fakedata` on
 PyPI) are versioned and released in lockstep. Reproducibility is guaranteed
 within one version; across versions it is not.
 
+## 2.2.2
+
+Audit fix release. A lot of generated profiles used to contradict
+themselves or change from day to day; both runtimes now produce
+consistent data. Seeded output changes from 2.2.1, as always across
+versions.
+
+- **Fixed: same seed, same profile, every day.** Date of birth and all
+  timeline years are now calculated from a fixed reference date
+  (2026-01-01, exported as `REFERENCE_DATE` / `REFERENCE_YEAR`) instead
+  of today. `age` means age on that date.
+- **Fixed: PIN codes and geo points follow the district.** PINs use
+  district sorting prefixes (Pune is 411, never Goa's 403; Andhra
+  Pradesh never gets Telangana's 500-509 PINs) and geo points cluster
+  around the profile's district instead of the state capital.
+- **Fixed: families link up.** In `generateFamily`, the spouse now
+  points back at the head by name, parents cross-link, children and
+  siblings name the right parents, and every member shares the head's
+  district, address, PIN and household.
+- **Fixed: `stripPII` leaks.** Masked names no longer leak through
+  life events or other free text; date of birth, locality and the seed
+  (which alone could rebuild the original profile) are cleared, and
+  the copy is deep-cloned.
+- **Fixed: contradictions inside a profile.** Migrants are no longer
+  "born in" their current district, a bank account implies household
+  banking, married profiles never live alone (household size 1),
+  vehicle owners imply household scooter/car, smartphone owners imply
+  household phone, non-workers have no current job, and under-18s
+  never own vehicles.
+- **Fixed: children and impossible constraints.** Under-13s get no
+  personal phone/email/smartphone; under-18s get no credit score, no
+  loans and no loan-application narrative. Impossible constraint
+  combinations (a married child, an 8-year-old graduate) now throw an
+  error instead of returning nonsense profiles.
+- **Fixed: `validateProfile` actually validates.** Aadhaar format and
+  Verhoeff checksum, PIN/phone/email/IFSC formats, age-vs-DOB at the
+  reference date, and cross-field contradictions (married 5-year-old
+  living alone, bank account without banking, etc.) are now rejected.
+- **Fixed: names.** "Rahul" is no longer generated as a female name
+  and honorifics like "Mis"/"Smt" no longer appear as first names.
+  One-syllable names transliterate with a long 'a' (Das = दास,
+  not दस; Pant stays पंत).
+- **Fixed: Python speed.** The Python database is loaded once per
+  process instead of on every `generate()` call.
+- **Fixed: CLI `--fields`.** Unknown field names (e.g. `--fields nope`)
+  now exit with an error instead of printing an empty object.
+- **Tests:** a new regression suite (`tests/regression-2-2-2.test.ts`,
+  `python/tests/test_regression_222.py`) covers every fix above. Old
+  dead suites were removed: the flaky timing perf test, the ~100s
+  process-spawning CLI suite (its unit tests moved into the new
+  suite), the superseded v2.0.7 suites, the docs-contract meta suites
+  and the brittle sample-snapshot suites.
+
 ## 2.2.1
 
 - **Fixed: npm and PyPI README mismatch.** Both package pages are now generated

@@ -162,7 +162,6 @@ def generate_employment_timeline(age, education, occupation, employment_sector,
     Runs AFTER profile assembly (draws appended at the very end), so it never
     disturbs pre-existing fields for a seed.
     """
-    from datetime import datetime
     if current_year is None:
         current_year = REFERENCE_YEAR
     start_age = WORK_START_AGE.get(education, 18)

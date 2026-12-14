@@ -9,8 +9,6 @@ Determinism: consumes RNG draws appended AFTER all existing generator
 draws, so existing profile fields for a given seed stay unchanged.
 """
 
-from datetime import datetime
-
 from indian_fakedata.core.sampler import (
     weighted_sample_from_record, gaussian_sample, bernoulli_sample,
     uniform_sample,

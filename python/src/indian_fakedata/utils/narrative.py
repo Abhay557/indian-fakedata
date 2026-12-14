@@ -10,7 +10,7 @@ import re
 from datetime import datetime
 
 from indian_fakedata.utils.festivals import profile_festivals
-from indian_fakedata.utils.identifiers import REFERENCE_YEAR, REFERENCE_DATE
+from indian_fakedata.utils.identifiers import REFERENCE_YEAR
 
 # Narrative dates fixed on reference date taaki same seed enriched output
 # bhi har din same rahe (v2.2.2).
