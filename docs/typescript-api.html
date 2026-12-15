@@ -30,8 +30,7 @@ const tn = generate({
     state: 'Tamil Nadu',
     gender: 'female',
     areaType: 'rural',
-    minAge: 18,
-    maxAge: 45,
+    ageRange: { min: 18, max: 45 },
   },
 });
 
@@ -61,7 +60,8 @@ const summary = getDistributionSummary();</code></pre>
       <tr><td><code>caste</code></td><td>e.g. <code>'Brahmin'</code>, <code>'Maratha'</code>, <code>'Jat'</code></td></tr>
       <tr><td><code>socialCategory</code></td><td><code>'SC' | 'ST' | 'OBC' | 'General'</code></td></tr>
       <tr><td><code>areaType</code></td><td><code>'urban' | 'rural'</code></td></tr>
-      <tr><td><code>minAge</code> / <code>maxAge</code></td><td><code>number</code> (0–100)</td></tr>
+      <tr><td><code>motherTongue</code></td><td>e.g. <code>'Tamil'</code>, <code>'Bengali'</code>, <code>'Hindi'</code> (must exist in the database)</td></tr>
+      <tr><td><code>ageRange</code></td><td><code>{ min: number; max: number }</code> (within 0–100)</td></tr>
       <tr><td><code>education</code></td><td><code>EducationLevel</code> string</td></tr>
       <tr><td><code>occupation</code></td><td><code>OccupationalSector</code> string</td></tr>
       <tr><td><code>maritalStatus</code></td><td><code>MaritalStatus</code> string</td></tr>

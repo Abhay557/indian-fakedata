@@ -33,8 +33,7 @@ tn = generate(
         "state": "Tamil Nadu",
         "gender": "female",
         "areaType": "rural",
-        "minAge": 18,
-        "maxAge": 45,
+        "ageRange": {"min": 18, "max": 45},
     },
 )
 
@@ -55,7 +54,8 @@ summary = get_distribution_summary()</code></pre>
     </table>
     <p>Constraint keys are camelCase: <code>state</code>, <code>gender</code>,
     <code>religion</code>, <code>caste</code>, <code>socialCategory</code>,
-    <code>areaType</code>, <code>minAge</code>, <code>maxAge</code>,
+    <code>areaType</code>, <code>motherTongue</code>,
+    <code>ageRange</code> (a <code>{"min": …, "max": …}</code> dict),
     <code>education</code>, <code>occupation</code>, <code>maritalStatus</code>,
     <code>surname</code>.</p>
 

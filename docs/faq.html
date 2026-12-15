@@ -31,10 +31,11 @@
 
     <h2>Will the same seed always give the same person?</h2>
     <p>Yes, <strong>within the same runtime</strong>. <code>seed=7</code>
-    reproduces the README sample (Pushpa Sharma, Maharashtra, Kolhapur) in
-    Python. The TypeScript and Python implementations draw RNG streams
-    differently, so the same seed gives different (but each reproducible)
-    results across runtimes.</p>
+    reproduces the README sample (Sarwan Das, Andhra Pradesh, Guntur) in
+    Python. Dates are calculated from a fixed reference date (2026-01-01), so
+    results don't drift from day to day. The TypeScript and Python
+    implementations draw RNG streams differently, so the same seed gives
+    different (but each reproducible) results across runtimes.</p>
 
     <h2>Can seeds be strings?</h2>
     <p>Yes. <code>--seed 7</code> and <code>--seed "011"</code> both work.
@@ -42,9 +43,9 @@
 
     <h2>What does <code>--family</code> do?</h2>
     <p>Generates a complete household from one seed: head, spouse (if married),
-    parents, children and siblings — all sharing surname, state, religion and
-    caste, with logically ordered ages. CSV output is not supported for
-    families.</p>
+    parents, children and siblings — all sharing surname, state, district,
+    address, PIN and household, with names cross-linked and ages logically
+    ordered. CSV output is not supported for families.</p>
 
     <h2>Why does the sample output show <code>probabilityMetrics</code>?</h2>
     <p>It exposes the conditional probability chain behind each profile

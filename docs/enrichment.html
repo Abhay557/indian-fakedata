@@ -24,7 +24,9 @@
     </table>
 
     <h2>Layer 2 — Outcomes</h2>
-    <p>Simulated socio-economic outcomes calibrated to CMIE/CIBIL observed gaps.</p>
+    <p>Simulated socio-economic outcomes calibrated to CMIE/CIBIL observed gaps.
+    Under-18 profiles get a credit score of <code>0</code> (no credit history), no
+    approved loan amount, and an expected wage of <code>0</code>.</p>
     <pre><code># CLI
 indian-fakedata -c 100 --outcomes
 
@@ -33,7 +35,7 @@ from indian_fakedata import generate_enriched
 
 enriched = generate_enriched(count=10, include_outcomes=True, bias_level=0.3)[0]
 credit = enriched["outcomes"]["credit"]["creditScore"]
-health = enriched["outcomes"]["health"]["healthRisk"]</code></pre>
+health = enriched["outcomes"]["health"]["healthRiskScore"]</code></pre>
 
     <h3>The bias dial</h3>
     <p><code>bias_level</code> (CLI: <code>--bias &lt;0-1&gt;</code>) controls
@@ -61,10 +63,10 @@ health = enriched["outcomes"]["health"]["healthRisk"]</code></pre>
 indian-fakedata -c 1000 --narrative loan_application --narrative hinglish_conversation
 
 # Python
-from indian_fakedata import generate, generate_narrative
+from indian_fakedata import generate_enriched
 
-profile = generate(count=1)[0]
-doc = generate_narrative(profile, "loan_application")
+enriched = generate_enriched(count=1, narrative_types=["loan_application"])[0]
+doc = enriched["narratives"][0]
 print(doc["content"])</code></pre>
 
     <h2>Layer 4 — Agent personas</h2>

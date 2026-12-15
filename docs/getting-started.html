@@ -45,7 +45,9 @@ indian-fakedata -c 50000 -f jsonl -o tn.jsonl --state "Tamil Nadu" --religion Hi
 indian-fakedata --family --seed 011</code></pre>
     <p>Seeds accept <strong>numbers or strings</strong> — <code>-s 7</code> and
     <code>-s "011"</code> both work, and the same seed always reproduces the
-    same output within a runtime.</p>
+    same output within a runtime. Dates are calculated from a fixed reference
+    date (<strong>2026-01-01</strong>), so output never drifts from day to day;
+    <code>age</code> is the age on that date.</p>
 
     <h2>First run — API</h2>
     <h3>TypeScript</h3>

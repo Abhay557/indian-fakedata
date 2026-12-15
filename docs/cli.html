@@ -28,11 +28,11 @@ indian-fakedata [options]</code></pre>
       <tr><td><code>--seed &lt;value&gt;</code></td><td><code>-s</code></td><td>Reproducibility seed (number or string, e.g. <code>011</code>)</td><td>random</td></tr>
       <tr><td><code>--no-metrics</code></td><td></td><td>Exclude probability metrics from output</td><td>included</td></tr>
       <tr><td><code>--family</code></td><td></td><td>Full household (head + spouse + parents + children + siblings) from one seed; json/jsonl only</td><td>off</td></tr>
-      <tr><td><code>--fields &lt;a,b,c&gt;</code></td><td>Output only these fields (dot paths allowed, repeatable)</td><td>all fields</td></tr>
-      <tr><td><code>--stats</code></td><td>Distribution summary (religion/state/gender/area/education/occupation) on stderr</td><td>off</td></tr>
-      <tr><td><code>--strip-pii</code></td><td>Empty identifiers in output (profile fields only)</td><td>off</td></tr>
-      <tr><td><code>--mask-names</code></td><td>With <code>--strip-pii</code>, reduce names to initials</td><td>off</td></tr>
-      <tr><td><code>--validate</code></td><td>Validate every full profile; exit 1 on the first invalid record</td><td>off</td></tr>
+      <tr><td><code>--fields &lt;a,b,c&gt;</code></td><td></td><td>Output only these fields (dot paths allowed, repeatable)</td><td>all fields</td></tr>
+      <tr><td><code>--stats</code></td><td></td><td>Distribution summary (religion/state/gender/area/education/occupation) on stderr</td><td>off</td></tr>
+      <tr><td><code>--strip-pii</code></td><td></td><td>Empty identifiers in output (profile fields only)</td><td>off</td></tr>
+      <tr><td><code>--mask-names</code></td><td></td><td>With <code>--strip-pii</code>, reduce names to initials</td><td>off</td></tr>
+      <tr><td><code>--validate</code></td><td></td><td>Validate every full profile; exit 1 on the first invalid record</td><td>off</td></tr>
       <tr><td><code>--help</code></td><td><code>-h</code></td><td>Show help screen</td><td></td></tr>
     </table>
 
@@ -97,6 +97,8 @@ indian-fakedata -c 50 --persona --persona-lang hindi --strip-pii --validate -f j
     <h2>Notes</h2>
     <ul>
       <li><code>--family</code> rejects CSV output (nested structure does not flatten cleanly).</li>
+      <li>Unknown <code>--fields</code> names exit 1 with an error instead of printing an empty object.</li>
+      <li>Impossible constraint combinations (e.g. a married child, an 8-year-old graduate) exit 1 with a constraint error.</li>
       <li>String seeds are hashed (FNV-1a); numeric seeds are used directly.</li>
       <li>Output is UTF-8 everywhere; on Windows, stdout is wrapped to avoid cp1252 errors.</li>
     </ul>

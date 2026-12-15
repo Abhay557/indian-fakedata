@@ -43,6 +43,7 @@
       <li><strong>Cross-runtime seeds differ:</strong> the same seed reproduces the same profile within one implementation (TS or Python), but the two runtimes draw RNG streams differently — outputs are not identical across Python and Node.</li>
       <li><strong>State-conditioned religion shares</strong> are hand-calibrated approximations, not census figures.</li>
       <li><strong>PAN check digit</strong> is self-consistent but not the official algorithm.</li>
+      <li><strong>Reference date:</strong> ages and dates are anchored to 2026-01-01 (<code>REFERENCE_DATE</code>) so seeded output never drifts day to day; treat <code>age</code> as age on that date, not age today.</li>
       <li>District lists contain real districts; large metro areas appear via their official district names (e.g. <em>Gautam Buddha Nagar</em> for Noida).</li>
     </ul>
 

@@ -42,7 +42,8 @@ const family = generateFamily({ seed: '011' });</code></pre>
     <p>Every member of the family is consistent with the head:</p>
     <ul>
       <li><strong>Same surname</strong> (children also inherit the father's surname)</li>
-      <li><strong>Same state, district, religion, caste, social category</strong></li>
+      <li><strong>Same state, district, address, PIN, geo point and household</strong> — one home, not one per person</li>
+      <li><strong>Names cross-link both ways</strong> — the spouse's <code>spouseName</code> is the head, parents are each other's spouse, and children/siblings name the right father and mother</li>
       <li><strong>Logically ordered ages</strong> — parents older than the head; children younger; siblings close in age</li>
       <li><strong>Spouse has opposite gender</strong> to the head</li>
       <li><strong>Same surname constraint applies</strong> when you pin <code>surname</code> in constraints</li>

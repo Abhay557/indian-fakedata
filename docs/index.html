@@ -11,6 +11,7 @@
   <div data-layout></div>
   <main data-content>
     <section class="hero">
+      <span class="badge badge-outline">v2.2.2 · MIT · Zero dependencies</span>
       <h1>Indian Fake Data Generator</h1>
       <p class="subtitle">
         A generator for culturally accurate, statistically consistent mock Indian
@@ -18,65 +19,66 @@
         identical features and CLI.
       </p>
       <div class="actions">
-        <a class="btn primary" href="getting-started.html">Get Started</a>
-        <a class="btn secondary" href="playground.html">Try the Playground</a>
-        <a class="btn secondary" href="cli.html">CLI Reference</a>
+        <a class="btn primary btn-lg" href="getting-started.html">Get Started</a>
+        <a class="btn secondary btn-lg" href="playground.html">Try the Playground</a>
+        <a class="btn secondary btn-lg" href="cli.html">CLI Reference</a>
       </div>
     </section>
 
     <section class="features">
       <div class="feature">
+        <span class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
         <h3>Statistically consistent</h3>
         <p>Religion, caste, state, language, education and income are correlated.
         No Sikh named Mohammed Sharma from Mizoram.</p>
       </div>
       <div class="feature">
+        <span class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></span>
         <h3>Census 2011 backed</h3>
         <p>Hand-calibrated approximations from Census 2011, NFHS-5 and survey
         data, bundled in. No runtime downloads.</p>
       </div>
       <div class="feature">
+        <span class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
         <h3>Whole families</h3>
         <p>Generate a full household from one seed: head, spouse, parents,
-        children and siblings with consistent surnames and ages.</p>
+        children and siblings sharing district, address, PIN and household,
+        with names cross-linked both ways.</p>
       </div>
       <div class="feature">
+        <span class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
         <h3>Seeded and reproducible</h3>
         <p>Seeds can be numbers or strings (<code>'011'</code>). Same seed, same
-        person, every time.</p>
+        person, every time — dates use a fixed reference date (2026-01-01), so
+        output never drifts day to day.</p>
       </div>
       <div class="feature">
+        <span class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>
         <h3>Zero dependencies</h3>
         <p>Both packages are dependency-free. Node 18+ or Python 3.8+, works
         offline.</p>
       </div>
       <div class="feature">
+        <span class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg></span>
         <h3>AI-training ready</h3>
         <p>Optional layers add credit scores, narratives (loan applications,
         Hinglish chats) and LLM agent personas.</p>
       </div>
     </section>
 
-    <h2>New in 2.0.9</h2>
+    <h2>New in 2.2.2</h2>
     <ul>
-      <li><strong>Work history</strong> — <code>employmentTimeline</code>: chronological job spells with title, sector, tenure and wages.</li>
-      <li><strong>Skills</strong> — <code>skills</code>: technical/soft lists, certifications, per-language speaking/reading/writing levels.</li>
-      <li><strong>New narratives</strong> — <code>resume</code> and <code>customer_support_chat</code>.</li>
-      <li><strong>Persona languages</strong> — <code>english</code>, <code>hindi</code>, <code>hinglish</code> (<code>--persona-lang</code>).</li>
-      <li><strong>CLI shaping</strong> — <code>--fields</code>, <code>--stats</code>, <code>--strip-pii</code>, <code>--mask-names</code>, <code>--validate</code>.</li>
-      <li><strong>Trust</strong> — versioned JSON Schema (<code>schema/profile-2.0.9.json</code>), <code>validateProfile</code>, <code>stripPII</code>.</li>
+      <li><strong>Stable dates</strong> — everything is calculated from a fixed reference date (2026-01-01), so the same seed gives the same profile on any day.</li>
+      <li><strong>District-accurate PINs &amp; maps</strong> — <code>pinCode</code> uses the district sorting prefix (Pune <code>411…</code>, Andhra Pradesh never Telangana <code>500–509</code>), and <code>geo</code> points sit near the profile's district.</li>
+      <li><strong>Families link up</strong> — every <code>generateFamily</code> member shares the head's district, address, PIN and household; spouses and parents cross-link by name.</li>
+      <li><strong>No self-contradictions</strong> — migrants aren't "born in" their current district, married profiles never live alone, and owners imply matching household assets.</li>
+      <li><strong>Safer children &amp; constraints</strong> — under-18s get no credit score or loans, and impossible constraints (married child, 8-year-old graduate) now throw an error.</li>
+      <li><strong>Real validation</strong> — <code>validateProfile</code> checks Aadhaar checksum, ID formats, age-vs-DOB and cross-field consistency; <code>stripPII</code> clears DOB, locality and the seed so copies can't leak or rebuild the original.</li>
+      <li><strong>Better names &amp; scripts</strong> — no more female "Rahul", no honorifics as first names, and correct spellings like Das → दास.</li>
     </ul>
-
-    <h2>New in 2.1.0</h2>
-    <ul>
-      <li><strong>Native script</strong> — <code>nativeScript</code>: names and address in the mother-tongue script.</li>
-      <li><strong>Map points</strong> — <code>geo</code>: approximate latitude/longitude, state-clamped.</li>
-      <li><strong>Life events</strong> — <code>lifeEvents</code>: dated birth, marriage, children, moves and jobs.</li>
-      <li><strong>Household money</strong> — <code>householdEconomy</code>: budget splits, loans with EMI, credit history.</li>
-      <li><strong>Festivals</strong> — dated observances by religion and state, derived on demand for personas and chats.</li>
-      <li><strong>Smarter jobs</strong> — occupation follows education; job titles match the field of study.</li>
-      <li><strong>AI training data</strong> — <code>buildSFTPairs</code>, grounded <code>buildQAPairs</code> with citations, and the <code>--eval</code> quality score.</li>
-    </ul>
+    <p>Earlier releases added work history and skills (2.0.9), then native scripts, geo
+    points, life events, household economy, festivals and smarter jobs (2.1.0) — see
+    the <a href="https://github.com/Abhay557/indian-fakedata/blob/main/CHANGELOG.md">Changelog</a>.</p>
 
     <h2>Sample profile — <code>seed = 7</code> (Python implementation)</h2>
     <div class="note">
@@ -111,8 +113,8 @@
   "phoneNumber": "9444448053",
   "email": "sarwan.das645@gmail.com",
   "appearance": {"heightCm": 144.0, "build": "average", "faceShape": "round", "skinTone": "deep_brown", "noseType": "button", "eyeColor": "dark_brown", "eyeShape": "almond", "hairColor": "black", "hairTexture": "wavy", "hairLength": "medium", "facialHair": null},
-  "nativeScript": {"script": "Telugu", "language": "Telugu", "firstName": "సర్వన", "lastName": "దస", "district": "గుంతుర", "addressLine": "492/గ, జయనగర, గుంతుర"},
-  "geo": {"latitude": 15.7495, "longitude": 80.2038},
+  "nativeScript": {"script": "Telugu", "language": "Telugu", "firstName": "సర్వన", "lastName": "దాస", "district": "గుంతుర", "addressLine": "492/గ, జయనగర, గుంతుర"},
+  "geo": {"latitude": 16.2198, "longitude": 80.4067},
   "personalityTraits": {"summary": "An outgoing, people-oriented person who is open-minded, easy-going and assertive. They feel things deeply and care about those around them.", "strengths": ["creative and curious", "adapts to change quickly", "stands their ground"], "weaknesses": ["worries about small things", "needs company to feel energised", "procrastinates under pressure"], "traitLabels": ["open-minded", "easy-going", "outgoing", "assertive", "sensitive"], "communicationStyle": "expressive", "decisionStyle": "intuitive", "socialBehavior": "outgoing"},
   "educationTimeline": [
     {"level": "primary", "stageName": "Primary School", "institutionName": "Government Primary School, Guntur", "institutionType": "government", "boardOrUniversity": "AP State Board", "startYear": 1991, "endYear": 1997, "status": "completed", "score": "52.8%"},
@@ -128,15 +130,15 @@
   ],
   "skills": {"technical": ["Commercial Cooking"], "soft": ["Teamwork", "Time Management"], "certifications": [], "languages": [{"language": "Telugu", "speaking": "native", "reading": "fluent", "writing": "fluent"}, {"language": "Hindi", "speaking": "intermediate", "reading": "intermediate", "writing": "intermediate"}, {"language": "English", "speaking": "intermediate", "reading": "intermediate", "writing": "intermediate"}]},
   "lifeEvents": [
-    {"year": 1986, "event": "born", "detail": "Born in Guntur."},
-    {"year": 2004, "event": "migrated", "detail": "Migrated from Karnataka to Andhra Pradesh."},
+    {"year": 1985, "event": "born", "detail": "Born in Karnataka."},
+    {"year": 2003, "event": "migrated", "detail": "Migrated from Karnataka to Andhra Pradesh."},
     {"year": 2007, "event": "job_started", "detail": "Started working as Receptionist."},
+    {"year": 2008, "event": "married", "detail": "Married Kishan Das."},
     {"year": 2009, "event": "job_changed", "detail": "Changed job to Sales Executive."},
-    {"year": 2009, "event": "married", "detail": "Married Kishan Das."},
-    {"year": 2010, "event": "child_born", "detail": "Birth of child 1."},
+    {"year": 2009, "event": "child_born", "detail": "Birth of child 1."},
     {"year": 2022, "event": "job_changed", "detail": "Changed job to IT Support Executive."}
   ],
-  "householdEconomy": {"monthlyBudget": {"food": 46324, "housing": 19007, "transport": 8691, "education": 6372, "health": 8706, "other": 0}, "loans": [], "creditHistory": {"score": 782, "activeLoans": 0, "missedPayments12m": 0, "oldestAccountYears": 0}},
+  "householdEconomy": {"monthlyBudget": {"food": 46716, "housing": 18833, "transport": 8611, "education": 6313, "health": 8626, "other": 1}, "loans": [], "creditHistory": {"score": 782, "activeLoans": 0, "missedPayments12m": 0, "oldestAccountYears": 0}},
   "moviePreferences": {"genres": ["Drama", "Sports drama/Biopic", "Family drama"], "favoriteLanguages": ["Telugu", "Hindi"], "anime": false, "animePreferences": null, "favoriteAnimeTitles": null, "primaryPlatform": "television", "watchFrequency": "occasional"}
 }</code></pre>
 
