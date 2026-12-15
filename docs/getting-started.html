@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Getting Started — Indian Fake Data Generator</title>
+  <title>Getting Started: Indian Fake Data Generator</title>
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="getting-started.html">
@@ -23,7 +23,7 @@
     <pre><code>npm install @abhay557/indian-fakedata      # TypeScript / Node.js
 pip install indian-fakedata               # Python</code></pre>
 
-    <h2>First run — CLI</h2>
+    <h2>First run: CLI</h2>
     <pre><code># Node.js
 npx @abhay557/indian-fakedata -c 1
 
@@ -43,13 +43,13 @@ indian-fakedata -c 50000 -f jsonl -o tn.jsonl --state "Tamil Nadu" --religion Hi
 
 # A full family from one seed
 indian-fakedata --family --seed 011</code></pre>
-    <p>Seeds accept <strong>numbers or strings</strong> — <code>-s 7</code> and
+    <p>Seeds accept <strong>numbers or strings</strong>: <code>-s 7</code> and
     <code>-s "011"</code> both work, and the same seed always reproduces the
     same output within a runtime. Dates are calculated from a fixed reference
     date (<strong>2026-01-01</strong>), so output never drifts from day to day;
     <code>age</code> is the age on that date.</p>
 
-    <h2>First run — API</h2>
+    <h2>First run: API</h2>
     <h3>TypeScript</h3>
     <pre><code>import { generate } from '@abhay557/indian-fakedata';
 
@@ -72,7 +72,7 @@ for p in profiles:
 
     <h2>What next?</h2>
     <ul>
-      <li><a href="cli.html">CLI Reference</a> — every flag</li>
+      <li><a href="cli.html">CLI Reference</a>: every flag</li>
       <li><a href="typescript-api.html">TypeScript API</a> / <a href="python-api.html">Python API</a></li>
       <li><a href="relational-data.html">Relational data: families</a></li>
       <li><a href="enrichment.html">Enrichment layers</a></li>

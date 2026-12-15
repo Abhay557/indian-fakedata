@@ -101,9 +101,11 @@
   function toggleTheme() {
     var root = document.documentElement;
     var next = isDark() ? 'light' : 'dark';
+    root.classList.add('theme-animating');
     root.classList.toggle('dark', next === 'dark');
     root.classList.toggle('light', next === 'light');
     try { localStorage.setItem('theme', next); } catch (e) { /* ignore */ }
+    setTimeout(function () { root.classList.remove('theme-animating'); }, 400);
   }
 
   /* ── Docs search ───────────────────────────────────────── */
@@ -171,13 +173,15 @@
       btn.type = 'button';
       btn.setAttribute('aria-expanded', 'false');
       var panel = el('div', 'accordion-panel');
+      var panelInner = el('div', 'accordion-panel-inner');
+      panel.appendChild(panelInner);
       item.appendChild(btn);
       item.appendChild(panel);
       accordion.appendChild(item);
       var sib = h2.nextSibling;
       while (sib && !(sib.nodeType === 1 && sib.tagName === 'H2')) {
         var next = sib.nextSibling;
-        panel.appendChild(sib);
+        panelInner.appendChild(sib);
         sib = next;
       }
       main.removeChild(h2);
@@ -278,6 +282,30 @@
     });
   }
 
+  /* ── Syntax highlighting (highlight.js, loaded lazily) ─── */
+  function highlightCodeBlocks(main) {
+    function run() {
+      if (!window.hljs) return;
+      Array.prototype.slice.call(main.querySelectorAll('pre')).forEach(function (pre) {
+        if (pre.id === 'output') return; // playground output stays plain live JSON
+        var code = pre.querySelector('code');
+        if (!code || code.classList.contains('hljs')) return;
+        try {
+          var res = window.hljs.highlightAuto(code.textContent, ['javascript', 'python', 'bash', 'json', 'shell']);
+          code.innerHTML = res.value;
+          code.classList.add('hljs', 'language-' + res.language);
+        } catch (e) { /* detection failed: leave plain text */ }
+      });
+    }
+    if (window.hljs) { run(); return; }
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js';
+    s.async = true;
+    s.onload = run;
+    s.onerror = function () { /* CDN blocked: plain code still reads fine */ };
+    document.head.appendChild(s);
+  }
+
   /* ── Alert icons for .note callouts ────────────────────── */
   function addAlertIcons(main) {
     main.querySelectorAll('.note').forEach(function (note) {
@@ -329,6 +357,10 @@
     actions.appendChild(themeBtn);
     topbar.appendChild(actions);
     host.appendChild(topbar);
+
+    var onScroll = function () { topbar.classList.toggle('scrolled', window.scrollY > 4); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
 
     /* Layout */
     var layout = el('div', 'layout');
@@ -406,6 +438,7 @@
 
     addAlertIcons(main);
     addCopyButtons(main);
+    highlightCodeBlocks(main);
   }
 
   if (document.readyState === 'loading') {

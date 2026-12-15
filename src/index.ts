@@ -1,5 +1,5 @@
 /**
- * Indian Fake Data Generator — Main Entry Point
+ * Indian Fake Data Generator: Main Entry Point
  *
  * @author Abhay Mourya <https://github.com/abhay557>
  * @license MIT

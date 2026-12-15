@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Relational Data (Families) — Indian Fake Data Generator</title>
+  <title>Relational Data (Families): Indian Fake Data Generator</title>
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="relational-data.html">
@@ -42,9 +42,9 @@ const family = generateFamily({ seed: '011' });</code></pre>
     <p>Every member of the family is consistent with the head:</p>
     <ul>
       <li><strong>Same surname</strong> (children also inherit the father's surname)</li>
-      <li><strong>Same state, district, address, PIN, geo point and household</strong> — one home, not one per person</li>
-      <li><strong>Names cross-link both ways</strong> — the spouse's <code>spouseName</code> is the head, parents are each other's spouse, and children/siblings name the right father and mother</li>
-      <li><strong>Logically ordered ages</strong> — parents older than the head; children younger; siblings close in age</li>
+      <li><strong>Same state, district, address, PIN, geo point and household</strong>: one home, not one per person</li>
+      <li><strong>Names cross-link both ways</strong>: the spouse's <code>spouseName</code> is the head, parents are each other's spouse, and children/siblings name the right father and mother</li>
+      <li><strong>Logically ordered ages</strong>: parents older than the head; children younger; siblings close in age</li>
       <li><strong>Spouse has opposite gender</strong> to the head</li>
       <li><strong>Same surname constraint applies</strong> when you pin <code>surname</code> in constraints</li>
     </ul>
@@ -53,13 +53,12 @@ const family = generateFamily({ seed: '011' });</code></pre>
     <table>
       <tr><th>Option</th><th>Description</th></tr>
       <tr><td><code>seed</code></td><td>Number or string seed; default random</td></tr>
-      <tr><td><code>constraints</code></td><td>Same as <code>generate</code> — inherited by the head, then propagated</td></tr>
+      <tr><td><code>constraints</code></td><td>Same as <code>generate</code>: inherited by the head, then propagated</td></tr>
       <tr><td><code>includeProbabilityMetrics</code></td><td>Include per-profile probability chains</td></tr>
     </table>
 
     <h2>Seeds</h2>
-    <p>Seeds can be numbers or strings. <code>"011"</code> is a string seed —
-    supported by both runtimes. Same seed, same family, within a runtime.</p>
+    <p>Seeds can be numbers or strings. <code>"011"</code> is a string seed, supported by both runtimes. Same seed, same family, within a runtime.</p>
 
     <h2>Programmatic example</h2>
     <pre><code>from indian_fakedata import generate_family

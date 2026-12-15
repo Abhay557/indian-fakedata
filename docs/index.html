@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Indian Fake Data Generator — Documentation</title>
+  <title>Indian Fake Data Generator: Documentation</title>
   <meta name="description" content="Realistic, statistically consistent synthetic Indian demographic data backed by Census 2011. For Python and Node.js.">
   <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -49,7 +49,7 @@
         <span class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
         <h3>Seeded and reproducible</h3>
         <p>Seeds can be numbers or strings (<code>'011'</code>). Same seed, same
-        person, every time — dates use a fixed reference date (2026-01-01), so
+        person, every time: dates use a fixed reference date (2026-01-01), so
         output never drifts day to day.</p>
       </div>
       <div class="feature">
@@ -68,19 +68,19 @@
 
     <h2>New in 2.2.2</h2>
     <ul>
-      <li><strong>Stable dates</strong> — everything is calculated from a fixed reference date (2026-01-01), so the same seed gives the same profile on any day.</li>
-      <li><strong>District-accurate PINs &amp; maps</strong> — <code>pinCode</code> uses the district sorting prefix (Pune <code>411…</code>, Andhra Pradesh never Telangana <code>500–509</code>), and <code>geo</code> points sit near the profile's district.</li>
-      <li><strong>Families link up</strong> — every <code>generateFamily</code> member shares the head's district, address, PIN and household; spouses and parents cross-link by name.</li>
-      <li><strong>No self-contradictions</strong> — migrants aren't "born in" their current district, married profiles never live alone, and owners imply matching household assets.</li>
-      <li><strong>Safer children &amp; constraints</strong> — under-18s get no credit score or loans, and impossible constraints (married child, 8-year-old graduate) now throw an error.</li>
-      <li><strong>Real validation</strong> — <code>validateProfile</code> checks Aadhaar checksum, ID formats, age-vs-DOB and cross-field consistency; <code>stripPII</code> clears DOB, locality and the seed so copies can't leak or rebuild the original.</li>
-      <li><strong>Better names &amp; scripts</strong> — no more female "Rahul", no honorifics as first names, and correct spellings like Das → दास.</li>
+      <li><strong>Stable dates</strong>: everything is calculated from a fixed reference date (2026-01-01), so the same seed gives the same profile on any day.</li>
+      <li><strong>District-accurate PINs &amp; maps</strong>: <code>pinCode</code> uses the district sorting prefix (Pune <code>411…</code>, Andhra Pradesh never Telangana <code>500–509</code>), and <code>geo</code> points sit near the profile's district.</li>
+      <li><strong>Families link up</strong>: every <code>generateFamily</code> member shares the head's district, address, PIN and household; spouses and parents cross-link by name.</li>
+      <li><strong>No self-contradictions</strong>: migrants aren't "born in" their current district, married profiles never live alone, and owners imply matching household assets.</li>
+      <li><strong>Safer children &amp; constraints</strong>: under-18s get no credit score or loans, and impossible constraints (married child, 8-year-old graduate) now throw an error.</li>
+      <li><strong>Real validation</strong>: <code>validateProfile</code> checks Aadhaar checksum, ID formats, age-vs-DOB and cross-field consistency; <code>stripPII</code> clears DOB, locality and the seed so copies can't leak or rebuild the original.</li>
+      <li><strong>Better names &amp; scripts</strong>: no more female "Rahul", no honorifics as first names, and correct spellings like Das → दास.</li>
     </ul>
     <p>Earlier releases added work history and skills (2.0.9), then native scripts, geo
-    points, life events, household economy, festivals and smarter jobs (2.1.0) — see
+    points, life events, household economy, festivals and smarter jobs (2.1.0): see
     the <a href="https://github.com/Abhay557/indian-fakedata/blob/main/CHANGELOG.md">Changelog</a>.</p>
 
-    <h2>Sample profile — <code>seed = 7</code> (Python implementation)</h2>
+    <h2>Sample profile: <code>seed = 7</code> (Python implementation)</h2>
     <div class="note">
       <strong>Note:</strong> the TypeScript implementation is independently
       deterministic. The same seed is reproducible within one implementation,

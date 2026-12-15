@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Enrichment Layers — Indian Fake Data Generator</title>
+  <title>Enrichment Layers: Indian Fake Data Generator</title>
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="enrichment.html">
@@ -23,7 +23,7 @@
       <tr><td>4</td><td><strong>Agent Persona Prompts</strong></td><td>LLM-ready system prompts, worldview beliefs, stress responses, memory seeds</td></tr>
     </table>
 
-    <h2>Layer 2 — Outcomes</h2>
+    <h2>Layer 2: Outcomes</h2>
     <p>Simulated socio-economic outcomes calibrated to CMIE/CIBIL observed gaps.
     Under-18 profiles get a credit score of <code>0</code> (no credit history), no
     approved loan amount, and an expected wage of <code>0</code>.</p>
@@ -47,7 +47,7 @@ health = enriched["outcomes"]["health"]["healthRiskScore"]</code></pre>
       <tr><td><code>1.0</code></td><td>Max historical discrimination</td></tr>
     </table>
 
-    <h2>Layer 3 — Narratives</h2>
+    <h2>Layer 3: Narratives</h2>
     <p>Realistic Indian text documents generated from a profile:</p>
     <table>
       <tr><th>Type</th><th>Document</th></tr>
@@ -69,12 +69,12 @@ enriched = generate_enriched(count=1, narrative_types=["loan_application"])[0]
 doc = enriched["narratives"][0]
 print(doc["content"])</code></pre>
 
-    <h2>Layer 4 — Agent personas</h2>
+    <h2>Layer 4: Agent personas</h2>
     <p>LLM-ready agent personas: a short system prompt plus a complete
     <code>fullPrompt</code> roleplay prompt (identity, appearance, education
     timeline, personality traits, movie/anime preferences, habits, beliefs,
     memory seeds and behavior rules), ready to inject into any LLM.
-    Since v2.0.9 personas accept a language — <code>english</code> (default),
+    Since v2.0.9 personas accept a language: <code>english</code> (default),
     <code>hindi</code> (Devanagari prompt + Hindi headers) or
     <code>hinglish</code> (roman mix). CLI: <code>--persona --persona-lang hindi</code>.</p>
     <pre><code># CLI
